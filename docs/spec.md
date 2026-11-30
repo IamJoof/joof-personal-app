@@ -119,14 +119,18 @@ src/
 ### Core Interfaces
 
 ```ts
+export type SaveResult =
+  | { ok: true }
+  | { ok: false; error: 'quota_exceeded' | 'storage_error' };
+
 export interface HealthRepository {
   getProfile(): UserProfile;
-  saveProfile(profile: UserProfile): void;
+  saveProfile(profile: UserProfile): SaveResult;
   getDailyLog(dateKey: string): DailyLog;
-  saveDailyLog(dateKey: string, log: DailyLog): void;
+  saveDailyLog(dateKey: string, log: DailyLog): SaveResult;
   getRecentLogs(endDateKey: string, days: number): DailyLog[];
   getCustomFoods(): FoodItem[];
-  saveCustomFood(food: FoodItem): void;
+  saveCustomFood(food: FoodItem): SaveResult;
 }
 
 export interface FoodSearchProvider {

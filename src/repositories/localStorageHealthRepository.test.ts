@@ -1,0 +1,281 @@
+import {
+  createEmptyDailyLog,
+  DEFAULT_USER_PROFILE,
+} from './healthRepository';
+import { InMemoryHealthRepository } from './inMemoryHealthRepository';
+import { LocalStorageHealthRepository } from './localStorageHealthRepository';
+import type { FoodItem } from '../types/food';
+import type { DailyLog, UserProfile } from '../types/health';
+
+function createMockStorage(initial: Record<string, string> = {}): Storage {
+  const store = new Map<string, string>(Object.entries(initial));
+  return {
+    get length() {
+      return store.size;
+    },
+    clear() {
+      store.clear();
+    },
+    getItem(key: string) {
+      return store.has(key) ? (store.get(key) ?? null) : null;
+    },
+    key(index: number) {
+      return Array.from(store.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      store.delete(key);
+    },
+    setItem(key: string, value: string) {
+      store.set(key, value);
+    },
+  };
+}
+
+const sampleFood: FoodItem = {
+  id: 'custom-chicken',
+  name: 'Grilled Chicken Breast',
+  brand: 'Home',
+  source: 'custom',
+  per100g: {
+    calories: 165,
+    protein: 31,
+    carbs: 0,
+    fat: 3.6,
+  },
+};
+
+describe('LocalStorageHealthRepository', () => {
+  it('returns defaults when storage is empty', () => {
+    const storage = createMockStorage();
+    const repo = new LocalStorageHealthRepository(storage);
+
+    expect(repo.getProfile()).toEqual(DEFAULT_USER_PROFILE);
+    expect(repo.getDailyLog('2026-01-03')).toEqual(createEmptyDailyLog('2026-01-03'));
+    expect(repo.getCustomFoods()).toEqual([]);
+  });
+
+  it('round-trips profile, daily log, and custom foods under versioned joof_v2_* keys', () => {
+    const storage = createMockStorage();
+    const repo = new LocalStorageHealthRepository(storage);
+
+    const profile: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      name: 'Alex',
+      weightKg: 74.5,
+      customTargetCalories: 1950,
+    };
+    const log: DailyLog = {
+      dateKey: '2026-01-03',
+      waterMl: 1750,
+      weightKg: 74.2,
+      exerciseCalories: 320,
+      meals: {
+        breakfast: [
+          {
+            id: 'entry-1',
+            foodId: 'seed-oats',
+            name: 'Rolled Oats',
+            grams: 80,
+            nutrition: { calories: 311, protein: 13.5, carbs: 53, fat: 5.5 },
+            loggedAt: '2026-01-03T08:00:00.000Z',
+          },
+        ],
+        lunch: [],
+        dinner: [],
+        snacks: [],
+      },
+    };
+
+    expect(repo.saveProfile(profile)).toEqual({ ok: true });
+    expect(repo.saveDailyLog('2026-01-03', log)).toEqual({ ok: true });
+    expect(repo.saveCustomFood(sampleFood)).toEqual({ ok: true });
+
+    expect(storage.getItem('joof_v2_profile')).not.toBeNull();
+    expect(storage.getItem('joof_v2_log_2026-01-03')).not.toBeNull();
+    expect(storage.getItem('joof_v2_custom_foods')).not.toBeNull();
+
+    expect(repo.getProfile()).toEqual(profile);
+    expect(repo.getDailyLog('2026-01-03')).toEqual(log);
+    expect(repo.getCustomFoods()).toEqual([sampleFood]);
+  });
+
+  it('replaces existing custom food with the same id without creating duplicates', () => {
+    const storage = createMockStorage();
+    const repo = new LocalStorageHealthRepository(storage);
+
+    repo.saveCustomFood(sampleFood);
+    const updatedFood: FoodItem = {
+      ...sampleFood,
+      name: 'Grilled Chicken Breast (Updated)',
+      per100g: { calories: 170, protein: 32, carbs: 0, fat: 3.5 },
+    };
+    repo.saveCustomFood(updatedFood);
+
+    const foods = repo.getCustomFoods();
+    expect(foods).toHaveLength(1);
+    expect(foods[0]).toEqual(updatedFood);
+  });
+
+  it('recovers safely to defaults when stored JSON is corrupted or has an invalid shape', () => {
+    const storage = createMockStorage({
+      joof_v2_profile: '{not-valid-json',
+      'joof_v2_log_2026-01-03': '<<<broken',
+      joof_v2_custom_foods: '{"not":"an-array"}',
+    });
+    const repo = new LocalStorageHealthRepository(storage);
+
+    expect(repo.getProfile()).toEqual(DEFAULT_USER_PROFILE);
+    expect(repo.getDailyLog('2026-01-03')).toEqual(createEmptyDailyLog('2026-01-03'));
+    expect(repo.getCustomFoods()).toEqual([]);
+  });
+
+  it('merges partial stored profile and partial daily log meals with safe defaults', () => {
+    const storage = createMockStorage({
+      joof_v2_profile: JSON.stringify({ name: 'Joofie', weightKg: 68 }),
+      'joof_v2_log_2026-01-03': JSON.stringify({
+        waterMl: 500,
+        meals: {
+          lunch: [
+            {
+              id: 'entry-lunch',
+              foodId: 'custom-chicken',
+              name: 'Grilled Chicken Breast',
+              grams: 150,
+              nutrition: { calories: 248, protein: 46.5, carbs: 0, fat: 5.4 },
+              loggedAt: '2026-01-03T12:30:00.000Z',
+            },
+          ],
+        },
+      }),
+    });
+    const repo = new LocalStorageHealthRepository(storage);
+
+    expect(repo.getProfile()).toEqual({
+      ...DEFAULT_USER_PROFILE,
+      name: 'Joofie',
+      weightKg: 68,
+    });
+
+    const log = repo.getDailyLog('2026-01-03');
+    expect(log.dateKey).toBe('2026-01-03');
+    expect(log.waterMl).toBe(500);
+    expect(log.exerciseCalories).toBe(0);
+    expect(log.meals.breakfast).toEqual([]);
+    expect(log.meals.lunch).toHaveLength(1);
+    expect(log.meals.dinner).toEqual([]);
+    expect(log.meals.snacks).toEqual([]);
+  });
+
+  it('returns quota_exceeded without throwing when setItem throws QuotaExceededError', () => {
+    const storage = createMockStorage();
+    const quotaError = new DOMException('Quota exceeded', 'QuotaExceededError');
+    storage.setItem = () => {
+      throw quotaError;
+    };
+    const repo = new LocalStorageHealthRepository(storage);
+
+    expect(repo.saveProfile(DEFAULT_USER_PROFILE)).toEqual({
+      ok: false,
+      error: 'quota_exceeded',
+    });
+    expect(repo.saveDailyLog('2026-01-03', createEmptyDailyLog('2026-01-03'))).toEqual({
+      ok: false,
+      error: 'quota_exceeded',
+    });
+    expect(repo.saveCustomFood(sampleFood)).toEqual({
+      ok: false,
+      error: 'quota_exceeded',
+    });
+  });
+
+  it('returns quota_exceeded for legacy error code 22 and storage_error for other write failures', () => {
+    const legacyQuotaStorage = createMockStorage();
+    legacyQuotaStorage.setItem = () => {
+      throw { code: 22 };
+    };
+    const legacyRepo = new LocalStorageHealthRepository(legacyQuotaStorage);
+    expect(legacyRepo.saveProfile(DEFAULT_USER_PROFILE)).toEqual({
+      ok: false,
+      error: 'quota_exceeded',
+    });
+
+    const genericErrorStorage = createMockStorage();
+    genericErrorStorage.setItem = () => {
+      throw new Error('SecurityError');
+    };
+    const genericRepo = new LocalStorageHealthRepository(genericErrorStorage);
+    expect(genericRepo.saveProfile(DEFAULT_USER_PROFILE)).toEqual({
+      ok: false,
+      error: 'storage_error',
+    });
+  });
+
+  it('returns 7 recent logs in chronological order across year boundaries', () => {
+    const storage = createMockStorage();
+    const repo = new LocalStorageHealthRepository(storage);
+
+    const savedLog: DailyLog = {
+      ...createEmptyDailyLog('2025-12-31'),
+      waterMl: 2000,
+    };
+    repo.saveDailyLog('2025-12-31', savedLog);
+
+    const logs = repo.getRecentLogs('2026-01-03', 7);
+    expect(logs.map((item) => item.dateKey)).toEqual([
+      '2025-12-28',
+      '2025-12-29',
+      '2025-12-30',
+      '2025-12-31',
+      '2026-01-01',
+      '2026-01-02',
+      '2026-01-03',
+    ]);
+    expect(logs[3].waterMl).toBe(2000);
+    expect(logs[0].waterMl).toBe(0);
+  });
+});
+
+describe('InMemoryHealthRepository', () => {
+  it('supports seeded state, defensive copies, and simulated write failures', () => {
+    const repo = new InMemoryHealthRepository({
+      initialProfile: { ...DEFAULT_USER_PROFILE, name: 'Seeded' },
+      initialLogs: {
+        '2026-01-03': { ...createEmptyDailyLog('2026-01-03'), waterMl: 1000 },
+      },
+      initialCustomFoods: [sampleFood],
+    });
+
+    const profileCopy = repo.getProfile();
+    profileCopy.name = 'MutatedOutside';
+    expect(repo.getProfile().name).toBe('Seeded');
+
+    const logCopy = repo.getDailyLog('2026-01-03');
+    logCopy.waterMl = 9999;
+    logCopy.meals.breakfast.push({
+      id: 'mutated',
+      foodId: 'x',
+      name: 'x',
+      grams: 10,
+      nutrition: { calories: 10, protein: 1, carbs: 1, fat: 1 },
+      loggedAt: '2026-01-03T00:00:00.000Z',
+    });
+    expect(repo.getDailyLog('2026-01-03').waterMl).toBe(1000);
+    expect(repo.getDailyLog('2026-01-03').meals.breakfast).toEqual([]);
+
+    const failingRepo = new InMemoryHealthRepository({
+      failWritesWith: 'quota_exceeded',
+    });
+    expect(failingRepo.saveProfile(DEFAULT_USER_PROFILE)).toEqual({
+      ok: false,
+      error: 'quota_exceeded',
+    });
+    expect(failingRepo.saveDailyLog('2026-01-03', createEmptyDailyLog('2026-01-03'))).toEqual({
+      ok: false,
+      error: 'quota_exceeded',
+    });
+    expect(failingRepo.saveCustomFood(sampleFood)).toEqual({
+      ok: false,
+      error: 'quota_exceeded',
+    });
+  });
+});
