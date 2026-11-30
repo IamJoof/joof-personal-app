@@ -1,10 +1,38 @@
 import { Activity, Scale } from 'lucide-react';
-import { HISTORY_RETENTION_DAYS, shiftDateKey } from '../../domain/date';
+import {
+  getWeekDateKeys,
+  HISTORY_RETENTION_DAYS,
+  parseLocalDateKey,
+  shiftDateKey,
+} from '../../domain/date';
 import { useHealth } from '../../state/HealthContext';
 import { useDailySummary } from '../../state/useDailySummary';
 import type { BmiCategory } from '../../types/health';
-import { IntakeChart } from './IntakeChart';
+import { IntakeChart, type WeekOption } from './IntakeChart';
 import { MacroRings } from './MacroRings';
+
+function formatWeekOptionLabel(dateKey: string): string {
+  const date = parseLocalDateKey(dateKey);
+  const day = date.getDate();
+  const month = date.toLocaleDateString('en-US', { month: 'short' });
+  const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
+  return `${day} - ${month} - ${weekday}`;
+}
+
+function buildWeekOptions(todayDateKey: string, earliestHistoryDate: string): WeekOption[] {
+  const options: WeekOption[] = [];
+  let currentMonday = getWeekDateKeys(todayDateKey)[0];
+
+  while (currentMonday >= earliestHistoryDate) {
+    options.push({
+      value: currentMonday,
+      label: formatWeekOptionLabel(currentMonday),
+    });
+    currentMonday = shiftDateKey(currentMonday, -7);
+  }
+
+  return options;
+}
 
 const BMI_CATEGORY_STYLES: Record<BmiCategory, { label: string; badgeClass: string }> = {
   underweight: {
@@ -40,12 +68,11 @@ export function AnalyticsView() {
   const categoryMeta = BMI_CATEGORY_STYLES[bmi.category];
 
   const todayDateKey = shiftDateKey(earliestHistoryDate, HISTORY_RETENTION_DAYS - 1);
-  const previousWeekDate = shiftDateKey(selectedDate, -7);
-  const nextWeekDate = shiftDateKey(selectedDate, 7);
-  const weekEndDate = recentLogs[recentLogs.length - 1]?.dateKey;
-
-  const canGoPreviousWeek = previousWeekDate >= earliestHistoryDate;
-  const canGoNextWeek = Boolean(weekEndDate && weekEndDate < todayDateKey);
+  const weekOptions = buildWeekOptions(todayDateKey, earliestHistoryDate);
+  const activeWeekMonday = getWeekDateKeys(selectedDate)[0];
+  const selectedWeekValue = weekOptions.some((opt) => opt.value === activeWeekMonday)
+    ? activeWeekMonday
+    : weekOptions[weekOptions.length - 1]?.value;
 
   return (
     <div className="space-y-6">
@@ -61,10 +88,9 @@ export function AnalyticsView() {
           <IntakeChart
             logs={recentLogs}
             targetCalories={budget.targetCalories}
-            onPreviousWeek={() => setSelectedDate(previousWeekDate)}
-            onNextWeek={() => setSelectedDate(nextWeekDate)}
-            canGoPreviousWeek={canGoPreviousWeek}
-            canGoNextWeek={canGoNextWeek}
+            weekOptions={weekOptions}
+            selectedWeekValue={selectedWeekValue}
+            onSelectWeek={(weekDateKey) => setSelectedDate(weekDateKey)}
           />
         </div>
 

@@ -1,4 +1,3 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -13,13 +12,17 @@ import { parseLocalDateKey } from '../../domain/date';
 import { sumDailyNutrition } from '../../domain/nutrition';
 import type { DailyLog } from '../../types/health';
 
+export interface WeekOption {
+  value: string;
+  label: string;
+}
+
 export interface IntakeChartProps {
   logs: DailyLog[];
   targetCalories: number;
-  onPreviousWeek?: () => void;
-  onNextWeek?: () => void;
-  canGoPreviousWeek?: boolean;
-  canGoNextWeek?: boolean;
+  weekOptions?: WeekOption[];
+  selectedWeekValue?: string;
+  onSelectWeek?: (weekDateKey: string) => void;
 }
 
 interface ChartPoint {
@@ -39,10 +42,9 @@ function formatDayLabel(dateKey: string): string {
 export function IntakeChart({
   logs,
   targetCalories,
-  onPreviousWeek,
-  onNextWeek,
-  canGoPreviousWeek = true,
-  canGoNextWeek = true,
+  weekOptions,
+  selectedWeekValue,
+  onSelectWeek,
 }: IntakeChartProps) {
   const data: ChartPoint[] = logs.map((log) => ({
     dateKey: log.dateKey,
@@ -111,28 +113,20 @@ export function IntakeChart({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {(onPreviousWeek || onNextWeek) && (
-            <div className="flex items-center gap-1 rounded-2xl border border-slate-200/80 bg-[#f6f7f5] p-1">
-              <button
-                type="button"
-                aria-label="Previous week"
-                disabled={!canGoPreviousWeek}
-                onClick={onPreviousWeek}
-                className="rounded-xl p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next week"
-                disabled={!canGoNextWeek}
-                onClick={onNextWeek}
-                className="rounded-xl p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {weekOptions && weekOptions.length > 0 && onSelectWeek && (
+            <select
+              aria-label="Select week"
+              value={selectedWeekValue ?? weekOptions[0].value}
+              onChange={(event) => onSelectWeek(event.target.value)}
+              className="rounded-2xl border border-slate-200/80 bg-[#f6f7f5] px-3 py-2 text-xs font-medium text-slate-700 transition-colors motion-reduce:transition-none hover:bg-white focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            >
+              {weekOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           )}
 
           <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-2 text-right">

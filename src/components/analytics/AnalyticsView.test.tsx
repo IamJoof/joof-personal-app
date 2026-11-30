@@ -92,7 +92,7 @@ describe('AnalyticsView', () => {
     expect(screen.getByText(/68 kg/)).toBeInTheDocument();
   });
 
-  it('navigates weeks with Previous week and Next week while respecting the 30-day history limit', () => {
+  it('selects weeks via dropdown formatted as Day - Month - Monday within the 30-day history window', () => {
     // 2026-11-30 is Monday; earliestHistoryDate is 2026-11-01
     const repository = new InMemoryHealthRepository({
       initialLogs: {
@@ -106,28 +106,21 @@ describe('AnalyticsView', () => {
       </HealthProvider>,
     );
 
-    const prevWeekButton = screen.getByRole('button', { name: 'Previous week' });
-    const nextWeekButton = screen.getByRole('button', { name: 'Next week' });
+    const weekSelect = screen.getByRole('combobox', { name: 'Select week' }) as HTMLSelectElement;
+    const optionLabels = Array.from(weekSelect.options).map((opt) => opt.text);
 
-    // Current week includes today -> Next week disabled, Previous week enabled
-    expect(nextWeekButton).toBeDisabled();
-    expect(prevWeekButton).not.toBeDisabled();
+    expect(optionLabels).toEqual([
+      '30 - Nov - Monday',
+      '23 - Nov - Monday',
+      '16 - Nov - Monday',
+      '9 - Nov - Monday',
+      '2 - Nov - Monday',
+    ]);
+    expect(weekSelect.value).toBe('2026-11-30');
 
-    // Step back 1 week: 2026-11-23 .. 2026-11-29
-    fireEvent.click(prevWeekButton);
+    // Selecting 23 - Nov - Monday loads that week's 1800 kcal intake
+    fireEvent.change(weekSelect, { target: { value: '2026-11-23' } });
+    expect(weekSelect.value).toBe('2026-11-23');
     expect(screen.getByText(/1800 kcal/i)).toBeInTheDocument();
-    expect(nextWeekButton).not.toBeDisabled();
-
-    // Step back 3 more weeks: 2026-11-16 -> 2026-11-09 -> 2026-11-02
-    fireEvent.click(prevWeekButton);
-    fireEvent.click(prevWeekButton);
-    fireEvent.click(prevWeekButton);
-
-    // Stepping back again would go to 2026-10-26 (< 2026-11-01), so Previous week is disabled
-    expect(prevWeekButton).toBeDisabled();
-
-    // Stepping forward re-enables Previous week
-    fireEvent.click(nextWeekButton);
-    expect(prevWeekButton).not.toBeDisabled();
   });
 });
