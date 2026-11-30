@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createEmptyDailyLog, DEFAULT_USER_PROFILE } from '../../repositories/healthRepository';
 import { InMemoryHealthRepository } from '../../repositories/inMemoryHealthRepository';
@@ -379,5 +379,302 @@ describe('Dashboard and AppShell', () => {
     expect(within(spotlight).getByText('Daily Target - 5% (10g / 200g)')).toBeInTheDocument();
     expect(within(spotlight).getByText('Grilled Salmon Bowl')).toBeInTheDocument();
     expect(within(spotlight).getByText('540 kcal · 50g protein')).toBeInTheDocument();
+  });
+
+  it('tapping hydration cups sets exact ml and re-tapping the last filled cup toggles back down', () => {
+    const repository = new InMemoryHealthRepository({
+      initialProfile: { ...DEFAULT_USER_PROFILE, waterTargetMl: 2000 },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    const cupsGroup = screen.getByRole('group', { name: 'Hydration cups' });
+    const cup1 = within(cupsGroup).getByRole('button', {
+      name: 'Set water to 250 ml (cup 1 of 8)',
+    });
+    const cup3 = within(cupsGroup).getByRole('button', {
+      name: 'Set water to 750 ml (cup 3 of 8)',
+    });
+    const cup4 = within(cupsGroup).getByRole('button', {
+      name: 'Set water to 1000 ml (cup 4 of 8)',
+    });
+
+    fireEvent.click(cup3);
+
+    expect(screen.getByText('750 / 2000 ml')).toBeInTheDocument();
+    expect(cup1).toHaveAttribute('aria-pressed', 'true');
+    expect(cup3).toHaveAttribute('aria-pressed', 'true');
+    expect(cup4).toHaveAttribute('aria-pressed', 'false');
+    expect(repository.getDailyLog('2026-01-02').waterMl).toBe(750);
+
+    // Re-tapping the last filled cup (cup 3) toggles down to cup 2 (500 ml)
+    fireEvent.click(cup3);
+    expect(screen.getByText('500 / 2000 ml')).toBeInTheDocument();
+    expect(cup3).toHaveAttribute('aria-pressed', 'false');
+    expect(repository.getDailyLog('2026-01-02').waterMl).toBe(500);
+
+    // Tapping cup 1 then re-tapping cup 1 toggles down to 0 ml
+    fireEvent.click(cup1);
+    expect(screen.getByText('250 / 2000 ml')).toBeInTheDocument();
+    fireEvent.click(cup1);
+    expect(screen.getByText('0 / 2000 ml')).toBeInTheDocument();
+    expect(cup1).toHaveAttribute('aria-pressed', 'false');
+    expect(repository.getDailyLog('2026-01-02').waterMl).toBe(0);
+  });
+
+  it('switches selectedDate and loads day data when clicking an enabled day in Weekly consistency', () => {
+    const thursdayLog = createEmptyDailyLog('2026-01-01');
+    thursdayLog.meals.breakfast.push(
+      createLoggedFood({
+        id: 'thu-oats',
+        name: 'Oatmeal',
+        grams: 100,
+        nutrition: { calories: 350, protein: 12, carbs: 60, fat: 7 },
+      }),
+    );
+
+    const tuesdayLog = createEmptyDailyLog('2025-12-30');
+    tuesdayLog.meals.dinner.push(
+      createLoggedFood({
+        id: 'tue-bowl',
+        name: 'Steak Bowl',
+        grams: 500,
+        nutrition: { calories: 1950, protein: 120, carbs: 180, fat: 65 },
+      }),
+    );
+
+    const repository = new InMemoryHealthRepository({
+      initialProfile: { ...DEFAULT_USER_PROFILE, customTargetCalories: 2000 },
+      initialLogs: {
+        '2026-01-01': thursdayLog,
+        '2025-12-30': tuesdayLog,
+      },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    const strip = screen.getByRole('region', { name: 'Weekly consistency' });
+    expect(within(strip).getByText('2/7 days logged')).toBeInTheDocument();
+    expect(within(strip).getByRole('button', { name: 'Fri 2, No meals logged' })).toHaveAttribute(
+      'aria-current',
+      'date',
+    );
+    expect(
+      within(strip).getByRole('button', { name: 'Tue 30, On-target meals logged' }),
+    ).toBeInTheDocument();
+
+    const thuButton = within(strip).getByRole('button', { name: 'Thu 1, Meals logged' });
+    fireEvent.click(thuButton);
+
+    expect(screen.getByText('2026-01-01')).toBeInTheDocument();
+    expect(thuButton).toHaveAttribute('aria-current', 'date');
+    const mealsSection = screen.getByRole('region', { name: 'Meals' });
+    expect(within(mealsSection).getByText('Oatmeal')).toBeInTheDocument();
+  });
+
+  it('disables Weekly consistency days before earliestHistoryDate', () => {
+    const repository = new InMemoryHealthRepository();
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-11-30">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    const prevButton = screen.getByRole('button', { name: 'Previous day' });
+    for (let i = 0; i < 29; i += 1) {
+      fireEvent.click(prevButton);
+    }
+
+    const strip = screen.getByRole('region', { name: 'Weekly consistency' });
+    const dayButtons = within(strip).getAllByRole('button');
+    expect(dayButtons).toHaveLength(7);
+
+    // 2026-11-01 is Sunday, so Mon–Sat (2026-10-26..2026-10-31) are before earliestHistoryDate
+    for (let i = 0; i < 6; i += 1) {
+      expect(dayButtons[i]).toBeDisabled();
+    }
+
+    const sundayButton = dayButtons[6];
+    expect(sundayButton).not.toBeDisabled();
+    expect(sundayButton).toHaveAttribute('aria-current', 'date');
+  });
+
+  it('shows a polite status celebration toast and Goal met! pill when water crosses 100%, and dismisses cleanly', () => {
+    const todayLog = createEmptyDailyLog('2026-01-02');
+    todayLog.waterMl = 1750;
+
+    const repository = new InMemoryHealthRepository({
+      initialProfile: { ...DEFAULT_USER_PROFILE, waterTargetMl: 2000 },
+      initialLogs: { '2026-01-02': todayLog },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Goal met!')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add 250ml water' }));
+
+    expect(screen.getByText('100% of daily goal')).toBeInTheDocument();
+    expect(screen.getByText('Goal met!')).toBeInTheDocument();
+
+    const toast = screen.getByRole('status');
+    expect(toast).toHaveAttribute('aria-live', 'polite');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.click(within(toast).getByRole('button', { name: 'Dismiss celebration' }));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('auto-dismisses the celebration toast after the timeout elapses', () => {
+    vi.useFakeTimers();
+    try {
+      const todayLog = createEmptyDailyLog('2026-01-02');
+      todayLog.waterMl = 1750;
+
+      const repository = new InMemoryHealthRepository({
+        initialProfile: { ...DEFAULT_USER_PROFILE, waterTargetMl: 2000 },
+        initialLogs: { '2026-01-02': todayLog },
+      });
+
+      render(
+        <HealthProvider repository={repository} initialDateKey="2026-01-02">
+          <Dashboard onOpenMeasurer={vi.fn()} />
+        </HealthProvider>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add 250ml water' }));
+      expect(screen.getByRole('status')).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(4500);
+      });
+
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not trigger a celebration toast on initial mount or when navigating to a completed historical day', () => {
+    const todayLog = createEmptyDailyLog('2026-01-02');
+    todayLog.waterMl = 2000;
+    todayLog.meals.lunch.push(
+      createLoggedFood({
+        id: 'today-full',
+        grams: 200,
+        nutrition: { calories: 2000, protein: 150, carbs: 200, fat: 68 },
+      }),
+    );
+
+    const yesterdayLog = createEmptyDailyLog('2026-01-01');
+    yesterdayLog.waterMl = 2000;
+    yesterdayLog.meals.lunch.push(
+      createLoggedFood({
+        id: 'yesterday-full',
+        grams: 200,
+        nutrition: { calories: 2000, protein: 150, carbs: 200, fat: 68 },
+      }),
+    );
+
+    const repository = new InMemoryHealthRepository({
+      initialProfile: { ...DEFAULT_USER_PROFILE, customTargetCalories: 2000, waterTargetMl: 2000 },
+      initialLogs: {
+        '2026-01-02': todayLog,
+        '2026-01-01': yesterdayLog,
+      },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    expect(screen.getByText('Goal met!')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
+
+    expect(screen.getByText('2026-01-01')).toBeInTheDocument();
+    expect(screen.getByText('Goal met!')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('shows a macro celebration toast when editing a meal causes all daily macro targets to be met', () => {
+    const todayLog = createEmptyDailyLog('2026-01-02');
+    todayLog.meals.lunch.push(
+      createLoggedFood({
+        id: 'macro-item',
+        name: 'Power Bowl',
+        grams: 100,
+        nutrition: { calories: 1000, protein: 75, carbs: 100, fat: 34 },
+      }),
+    );
+
+    const repository = new InMemoryHealthRepository({
+      initialProfile: { ...DEFAULT_USER_PROFILE, customTargetCalories: 2000 },
+      initialLogs: { '2026-01-02': todayLog },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Power Bowl' }));
+    fireEvent.change(screen.getByLabelText('Edit grams for Power Bowl'), {
+      target: { value: '200' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Review Change' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm update Power Bowl' }));
+
+    const toast = screen.getByRole('status');
+    expect(toast).toHaveAttribute('aria-live', 'polite');
+    expect(toast).toHaveTextContent(/macro/i);
+  });
+
+  it('applies smooth modal backdrop and panel animation classes while preserving dialog Escape handling', () => {
+    const todayLog = createEmptyDailyLog('2026-01-02');
+    todayLog.meals.lunch.push(createLoggedFood());
+
+    const repository = new InMemoryHealthRepository({
+      initialLogs: { '2026-01-02': todayLog },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Burned Exercise/i }));
+    const quickDialog = screen.getByRole('dialog');
+    expect(quickDialog).toHaveClass('animate-modal-panel');
+    expect(quickDialog.parentElement).toHaveClass('animate-modal-backdrop');
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Chicken Breast' }));
+    const editDialog = screen.getByRole('dialog');
+    expect(editDialog).toHaveClass('animate-modal-panel');
+    expect(editDialog.parentElement).toHaveClass('animate-modal-backdrop');
   });
 });
