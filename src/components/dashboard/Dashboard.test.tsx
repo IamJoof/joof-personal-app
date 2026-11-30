@@ -192,7 +192,7 @@ describe('Dashboard and AppShell', () => {
 
     render(
       <HealthProvider repository={repository} initialDateKey="2026-01-02">
-        <AppShell activeTab="dashboard" onTabChange={vi.fn()} onOpenMeasurer={vi.fn()}>
+        <AppShell activeTab="dashboard" onTabChange={vi.fn()}>
           <Dashboard onOpenMeasurer={vi.fn()} />
         </AppShell>
       </HealthProvider>,

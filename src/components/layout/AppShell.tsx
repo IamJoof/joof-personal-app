@@ -6,14 +6,12 @@ import { BottomNav, type NavTab } from './BottomNav';
 interface AppShellProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
-  onOpenMeasurer: () => void;
   children: ReactNode;
 }
 
 export function AppShell({
   activeTab,
   onTabChange,
-  onOpenMeasurer,
   children,
 }: AppShellProps) {
   const { storageWarning, clearStorageWarning } = useHealth();
@@ -45,7 +43,6 @@ export function AppShell({
       <BottomNav
         activeTab={activeTab}
         onTabChange={onTabChange}
-        onOpenMeasurer={onOpenMeasurer}
       />
     </div>
   );

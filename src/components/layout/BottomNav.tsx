@@ -1,14 +1,13 @@
-import { BarChart3, HeartPulse, Home, Plus, User } from 'lucide-react';
+import { BarChart3, HeartPulse, Home, User } from 'lucide-react';
 
 export type NavTab = 'dashboard' | 'analytics' | 'profile';
 
 interface BottomNavProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
-  onOpenMeasurer: () => void;
 }
 
-export function BottomNav({ activeTab, onTabChange, onOpenMeasurer }: BottomNavProps) {
+export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   const navButtonClass = (tab: NavTab) =>
     `flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-0.5 lg:gap-3 px-3 lg:px-3.5 py-1.5 lg:py-2.5 rounded-2xl lg:rounded-xl text-xs lg:text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
       activeTab === tab
@@ -27,7 +26,7 @@ export function BottomNav({ activeTab, onTabChange, onOpenMeasurer }: BottomNavP
         </div>
         <div>
           <p className="text-sm font-bold tracking-tight text-slate-900">Joof Health</p>
-          <p className="text-xs text-slate-500">Clinical Wellness</p>
+          <p className="text-xs text-slate-500">Food Calorie Tracker</p>
         </div>
       </div>
 
@@ -36,7 +35,7 @@ export function BottomNav({ activeTab, onTabChange, onOpenMeasurer }: BottomNavP
           type="button"
           onClick={() => onTabChange('dashboard')}
           aria-current={activeTab === 'dashboard' ? 'page' : undefined}
-          className={`order-1 ${navButtonClass('dashboard')}`}
+          className={navButtonClass('dashboard')}
         >
           <Home className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Dashboard</span>
@@ -44,18 +43,9 @@ export function BottomNav({ activeTab, onTabChange, onOpenMeasurer }: BottomNavP
 
         <button
           type="button"
-          onClick={onOpenMeasurer}
-          aria-label="Add food"
-          className="order-2 lg:hidden flex items-center justify-center w-12 h-12 -mt-5 rounded-full bg-emerald-600 text-white shadow-md shadow-emerald-600/25 hover:bg-emerald-700 active:scale-95 transition-all motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
-        >
-          <Plus className="w-6 h-6 shrink-0" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
           onClick={() => onTabChange('analytics')}
           aria-current={activeTab === 'analytics' ? 'page' : undefined}
-          className={`order-3 lg:order-2 ${navButtonClass('analytics')}`}
+          className={navButtonClass('analytics')}
         >
           <BarChart3 className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Analytics</span>
@@ -65,7 +55,7 @@ export function BottomNav({ activeTab, onTabChange, onOpenMeasurer }: BottomNavP
           type="button"
           onClick={() => onTabChange('profile')}
           aria-current={activeTab === 'profile' ? 'page' : undefined}
-          className={`order-4 lg:order-3 ${navButtonClass('profile')}`}
+          className={navButtonClass('profile')}
         >
           <User className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Profile</span>

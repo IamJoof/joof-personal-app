@@ -43,7 +43,6 @@ export default function App({
       <AppShell
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        onOpenMeasurer={() => handleOpenMeasurer('breakfast')}
       >
         {activeTab === 'dashboard' && <Dashboard onOpenMeasurer={handleOpenMeasurer} />}
         {activeTab === 'analytics' && <AnalyticsView />}

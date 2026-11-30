@@ -47,8 +47,10 @@ describe('App end-to-end flow', () => {
     // Initial dashboard remaining calories: 2000
     expect(screen.getByText('Remaining: 2000 kcal')).toBeInTheDocument();
 
-    // Open measurer from Dashboard Lunch meal or bottom nav
-    fireEvent.click(screen.getByRole('button', { name: /Add food/i }));
+    // Open measurer from Dashboard Lunch meal card
+    const lunchHeading = screen.getByRole('heading', { name: 'Lunch' });
+    const lunchSection = lunchHeading.closest('section')!;
+    fireEvent.click(within(lunchSection).getByRole('button', { name: /Add/i }));
 
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lunch' }));
