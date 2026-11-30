@@ -49,7 +49,7 @@ export function AnalyticsView() {
           <MacroRings consumed={consumed} targetCalories={budget.targetCalories} />
 
           <section
-            aria-label="BMI and Health Trajectory"
+            aria-label="Body Mass Index (BMI) and Health Trajectory"
             className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm"
           >
             <div className="flex items-center justify-between gap-2">
@@ -59,9 +59,11 @@ export function AnalyticsView() {
                 </div>
                 <div>
                   <h2 className="text-base font-semibold text-slate-900">
-                    BMI &amp; Health Trajectory
+                    Body Mass Index (BMI) &amp; Health Trajectory
                   </h2>
-                  <p className="text-xs text-slate-500">WHO classification &amp; healthy range</p>
+                  <p className="text-xs text-slate-500">
+                    World Health Organization (WHO) classification &amp; healthy range
+                  </p>
                 </div>
               </div>
 
@@ -74,7 +76,9 @@ export function AnalyticsView() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-slate-200/60 bg-[#f6f7f5] p-3.5">
-                <p className="text-[11px] font-medium text-slate-500">Current BMI</p>
+                <p className="text-[11px] font-medium text-slate-500">
+                  Current Body Mass Index (BMI)
+                </p>
                 <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{bmi.value}</p>
               </div>
 

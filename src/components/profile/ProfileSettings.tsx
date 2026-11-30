@@ -411,22 +411,24 @@ export function ProfileSettings() {
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-1">
-            <div className="flex flex-col items-center justify-between rounded-2xl border border-slate-200/60 bg-[#f6f7f5] px-3.5 py-3 text-center lg:flex-row lg:text-left">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">BMR</p>
-              <p className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums lg:mt-0">
+          <div className="grid grid-cols-1 gap-2.5">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/60 bg-[#f6f7f5] px-3.5 py-3">
+              <p className="text-xs font-medium text-slate-600">Basal Metabolic Rate (BMR)</p>
+              <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums">
                 {previewBmr} kcal
               </p>
             </div>
-            <div className="flex flex-col items-center justify-between rounded-2xl border border-slate-200/60 bg-[#f6f7f5] px-3.5 py-3 text-center lg:flex-row lg:text-left">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">TDEE</p>
-              <p className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums lg:mt-0">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/60 bg-[#f6f7f5] px-3.5 py-3">
+              <p className="text-xs font-medium text-slate-600">
+                Total Daily Energy Expenditure (TDEE)
+              </p>
+              <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums">
                 {previewTdee} kcal
               </p>
             </div>
-            <div className="flex flex-col items-center justify-between rounded-2xl border border-slate-200/60 bg-[#f6f7f5] px-3.5 py-3 text-center lg:flex-row lg:text-left">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">BMI</p>
-              <p className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums lg:mt-0">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/60 bg-[#f6f7f5] px-3.5 py-3">
+              <p className="text-xs font-medium text-slate-600">Body Mass Index (BMI)</p>
+              <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums">
                 {previewBmi.value}
               </p>
             </div>
