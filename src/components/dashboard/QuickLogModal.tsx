@@ -19,6 +19,7 @@ const MODAL_CONFIG: Record<
     unit: string;
     step: string;
     min: number;
+    max: number;
     allowZero: boolean;
   }
 > = {
@@ -28,6 +29,7 @@ const MODAL_CONFIG: Record<
     unit: 'ml',
     step: '50',
     min: 0,
+    max: 50000,
     allowZero: true,
   },
   weight: {
@@ -36,6 +38,7 @@ const MODAL_CONFIG: Record<
     unit: 'kg',
     step: '0.1',
     min: 0.1,
+    max: 500,
     allowZero: false,
   },
   exercise: {
@@ -44,6 +47,7 @@ const MODAL_CONFIG: Record<
     unit: 'kcal',
     step: '10',
     min: 0,
+    max: 20000,
     allowZero: true,
   },
 };
@@ -84,6 +88,10 @@ export function QuickLogModal({
           ? 'Please enter a non-negative number.'
           : 'Please enter a positive number greater than 0.',
       );
+      return;
+    }
+    if (parsed > config.max) {
+      setError(`Please enter a value up to ${config.max} ${config.unit}.`);
       return;
     }
 
@@ -132,6 +140,7 @@ export function QuickLogModal({
                 inputMode="decimal"
                 step={config.step}
                 min={config.min}
+                max={config.max}
                 value={rawValue}
                 onChange={(event) => {
                   setRawValue(event.target.value);

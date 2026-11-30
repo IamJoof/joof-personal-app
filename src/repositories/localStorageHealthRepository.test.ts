@@ -233,6 +233,121 @@ describe('LocalStorageHealthRepository', () => {
     expect(logs[3].waterMl).toBe(2000);
     expect(logs[0].waterMl).toBe(0);
   });
+
+  it('filters tampered meal array entries cleanly without throwing', () => {
+    const validEntry = {
+      id: 'entry-valid',
+      foodId: 'seed-oats',
+      name: 'Rolled Oats',
+      grams: 80,
+      nutrition: { calories: 311, protein: 13.5, carbs: 53, fat: 5.5 },
+      loggedAt: '2026-01-03T08:00:00.000Z',
+    };
+    const storage = createMockStorage({
+      'joof_v2_log_2026-01-03': JSON.stringify({
+        waterMl: 500,
+        exerciseCalories: 100,
+        meals: {
+          breakfast: [
+            null,
+            { id: 'bad', name: 'x' },
+            { ...validEntry, id: 'bad-grams-neg', grams: -50 },
+            { ...validEntry, id: 'bad-grams-huge', grams: 10001 },
+            {
+              ...validEntry,
+              id: 'bad-nutrition',
+              nutrition: { calories: -10, protein: 1, carbs: 1, fat: 1 },
+            },
+            validEntry,
+          ],
+          lunch: ['not-an-object', 42],
+          dinner: [],
+          snacks: [],
+        },
+      }),
+    });
+    const repo = new LocalStorageHealthRepository(storage);
+
+    const log = repo.getDailyLog('2026-01-03');
+    expect(log.meals.breakfast).toEqual([validEntry]);
+    expect(log.meals.lunch).toEqual([]);
+  });
+
+  it('sanitizes tampered custom foods with non-numeric macros, non-string brand, or forged source', () => {
+    const storage = createMockStorage({
+      joof_v2_custom_foods: JSON.stringify([
+        null,
+        { id: '', name: 'Empty id', per100g: { calories: 100, protein: 10, carbs: 10, fat: 2 } },
+        {
+          id: 'custom-1',
+          name: 'Tampered Bar',
+          brand: 123,
+          source: 'usda',
+          per100g: { calories: 'bad', protein: -5, carbs: 250000, fat: 12.5 },
+        },
+      ]),
+    });
+    const repo = new LocalStorageHealthRepository(storage);
+
+    const foods = repo.getCustomFoods();
+    expect(foods).toHaveLength(1);
+    expect(foods[0]).toEqual({
+      id: 'custom-1',
+      name: 'Tampered Bar',
+      source: 'custom',
+      per100g: {
+        calories: 0,
+        protein: 0,
+        carbs: 100000,
+        fat: 12.5,
+      },
+    });
+    expect(foods[0].brand).toBeUndefined();
+  });
+
+  it('falls back to safe clamped or default values for negative and out-of-range profile and daily log numbers', () => {
+    const storage = createMockStorage({
+      joof_v2_profile: JSON.stringify({
+        name: '   ',
+        age: -5,
+        heightCm: 500,
+        weightKg: -70,
+        waterTargetMl: 999999,
+        customTargetCalories: -100,
+      }),
+      'joof_v2_log_2026-01-03': JSON.stringify({
+        waterMl: -500,
+        exerciseCalories: -250,
+        weightKg: -65,
+        meals: {},
+      }),
+      'joof_v2_log_2026-01-04': JSON.stringify({
+        waterMl: 999999,
+        exerciseCalories: 999999,
+        weightKg: 999,
+        meals: {},
+      }),
+    });
+    const repo = new LocalStorageHealthRepository(storage);
+
+    const profile = repo.getProfile();
+    expect(profile.name).toBe(DEFAULT_USER_PROFILE.name);
+    expect(profile.age).toBe(DEFAULT_USER_PROFILE.age);
+    expect(profile.heightCm).toBe(DEFAULT_USER_PROFILE.heightCm);
+    expect(profile.weightKg).toBe(DEFAULT_USER_PROFILE.weightKg);
+    expect(profile.waterTargetMl).toBe(DEFAULT_USER_PROFILE.waterTargetMl);
+    expect(profile.customTargetCalories).toBeUndefined();
+
+    const negLog = repo.getDailyLog('2026-01-03');
+    expect(negLog.waterMl).toBe(0);
+    expect(negLog.exerciseCalories).toBe(0);
+    expect(negLog.weightKg).toBeUndefined();
+
+    const hugeLog = repo.getDailyLog('2026-01-04');
+    expect(hugeLog.waterMl).toBe(50000);
+    expect(hugeLog.exerciseCalories).toBe(20000);
+    expect(hugeLog.weightKg).toBeUndefined();
+  });
 });
 
 describe('InMemoryHealthRepository', () => {

@@ -22,6 +22,7 @@ export interface FoodMeasurerModalProps {
 
 const DEFAULT_DEBOUNCE_MS = 350;
 const DEFAULT_GRAMS_INPUT = '100';
+const MAX_GRAMS = 10000;
 
 const MEAL_OPTIONS: Array<{ value: MealType; label: string }> = [
   { value: 'breakfast', label: 'Breakfast' },
@@ -132,7 +133,10 @@ export function FoodMeasurerModal({
 
   const parsedGrams = Number(gramsInput);
   const isValidGrams =
-    gramsInput.trim() !== '' && Number.isFinite(parsedGrams) && parsedGrams > 0;
+    gramsInput.trim() !== '' &&
+    Number.isFinite(parsedGrams) &&
+    parsedGrams > 0 &&
+    parsedGrams <= MAX_GRAMS;
   const canSubmit = selectedFood !== null && isValidGrams;
 
   const handleCreateCustomFood = (food: FoodItem) => {

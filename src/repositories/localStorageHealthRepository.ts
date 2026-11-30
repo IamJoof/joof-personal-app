@@ -12,8 +12,36 @@ const PROFILE_KEY = 'joof_v2_profile';
 const LOG_KEY_PREFIX = 'joof_v2_log_';
 const CUSTOM_FOODS_KEY = 'joof_v2_custom_foods';
 
+const MAX_NAME_LENGTH = 100;
+const MAX_AGE = 150;
+const MAX_HEIGHT_CM = 300;
+const MAX_WEIGHT_KG = 500;
+const MAX_WATER_ML = 50000;
+const MAX_CALORIES = 20000;
+const MAX_GRAMS = 10000;
+const MAX_MACRO_PER_100G = 100000;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isNonNegativeFinite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isPositiveInRange(value: unknown, max: number): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= max;
+}
+
+function clampNonNegative(value: unknown, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.min(Math.max(value, 0), max);
 }
 
 function isQuotaExceededError(err: unknown): boolean {
@@ -24,8 +52,60 @@ function isQuotaExceededError(err: unknown): boolean {
   return maybeError.name === 'QuotaExceededError' || maybeError.code === 22;
 }
 
+function isValidLoggedFoodItem(value: unknown): value is LoggedFoodItem {
+  if (!isRecord(value)) {
+    return false;
+  }
+  if (
+    !isNonEmptyString(value.id) ||
+    !isNonEmptyString(value.foodId) ||
+    !isNonEmptyString(value.name) ||
+    !isPositiveInRange(value.grams, MAX_GRAMS)
+  ) {
+    return false;
+  }
+  if (!isRecord(value.nutrition)) {
+    return false;
+  }
+  return (
+    isNonNegativeFinite(value.nutrition.calories) &&
+    isNonNegativeFinite(value.nutrition.protein) &&
+    isNonNegativeFinite(value.nutrition.carbs) &&
+    isNonNegativeFinite(value.nutrition.fat)
+  );
+}
+
 function toLoggedFoodArray(value: unknown): LoggedFoodItem[] {
-  return Array.isArray(value) ? (value as LoggedFoodItem[]) : [];
+  return Array.isArray(value) ? value.filter(isValidLoggedFoodItem) : [];
+}
+
+function sanitizeCustomFood(item: unknown): FoodItem | null {
+  if (
+    !isRecord(item) ||
+    !isNonEmptyString(item.id) ||
+    !isNonEmptyString(item.name) ||
+    !isRecord(item.per100g)
+  ) {
+    return null;
+  }
+
+  const sanitized: FoodItem = {
+    id: item.id,
+    name: item.name,
+    source: 'custom',
+    per100g: {
+      calories: clampNonNegative(item.per100g.calories, MAX_MACRO_PER_100G),
+      protein: clampNonNegative(item.per100g.protein, MAX_MACRO_PER_100G),
+      carbs: clampNonNegative(item.per100g.carbs, MAX_MACRO_PER_100G),
+      fat: clampNonNegative(item.per100g.fat, MAX_MACRO_PER_100G),
+    },
+  };
+
+  if (typeof item.brand === 'string') {
+    sanitized.brand = item.brand;
+  }
+
+  return sanitized;
 }
 
 function normalizeMeals(value: unknown): DailyMeals {
@@ -53,17 +133,16 @@ export class LocalStorageHealthRepository implements HealthRepository {
       return { ...DEFAULT_USER_PROFILE };
     }
 
+    const trimmedName =
+      typeof parsed.name === 'string' ? parsed.name.trim().slice(0, MAX_NAME_LENGTH) : '';
+
     const merged: UserProfile = {
       ...DEFAULT_USER_PROFILE,
-      ...(typeof parsed.name === 'string' ? { name: parsed.name } : {}),
-      ...(typeof parsed.age === 'number' && Number.isFinite(parsed.age) ? { age: parsed.age } : {}),
+      ...(trimmedName.length > 0 ? { name: trimmedName } : {}),
+      ...(isPositiveInRange(parsed.age, MAX_AGE) ? { age: parsed.age } : {}),
       ...(parsed.sex === 'male' || parsed.sex === 'female' ? { sex: parsed.sex } : {}),
-      ...(typeof parsed.heightCm === 'number' && Number.isFinite(parsed.heightCm)
-        ? { heightCm: parsed.heightCm }
-        : {}),
-      ...(typeof parsed.weightKg === 'number' && Number.isFinite(parsed.weightKg)
-        ? { weightKg: parsed.weightKg }
-        : {}),
+      ...(isPositiveInRange(parsed.heightCm, MAX_HEIGHT_CM) ? { heightCm: parsed.heightCm } : {}),
+      ...(isPositiveInRange(parsed.weightKg, MAX_WEIGHT_KG) ? { weightKg: parsed.weightKg } : {}),
       ...(parsed.activityLevel === 'sedentary' ||
       parsed.activityLevel === 'light' ||
       parsed.activityLevel === 'moderate' ||
@@ -76,15 +155,12 @@ export class LocalStorageHealthRepository implements HealthRepository {
       parsed.goalType === 'gain'
         ? { goalType: parsed.goalType }
         : {}),
-      ...(typeof parsed.waterTargetMl === 'number' && Number.isFinite(parsed.waterTargetMl)
+      ...(isPositiveInRange(parsed.waterTargetMl, MAX_WATER_ML)
         ? { waterTargetMl: parsed.waterTargetMl }
         : {}),
     };
 
-    if (
-      typeof parsed.customTargetCalories === 'number' &&
-      Number.isFinite(parsed.customTargetCalories)
-    ) {
+    if (isPositiveInRange(parsed.customTargetCalories, MAX_CALORIES)) {
       merged.customTargetCalories = parsed.customTargetCalories;
     }
 
@@ -103,18 +179,12 @@ export class LocalStorageHealthRepository implements HealthRepository {
 
     const log: DailyLog = {
       dateKey,
-      waterMl:
-        typeof parsed.waterMl === 'number' && Number.isFinite(parsed.waterMl)
-          ? parsed.waterMl
-          : 0,
-      exerciseCalories:
-        typeof parsed.exerciseCalories === 'number' && Number.isFinite(parsed.exerciseCalories)
-          ? parsed.exerciseCalories
-          : 0,
+      waterMl: clampNonNegative(parsed.waterMl, MAX_WATER_ML),
+      exerciseCalories: clampNonNegative(parsed.exerciseCalories, MAX_CALORIES),
       meals: normalizeMeals(parsed.meals),
     };
 
-    if (typeof parsed.weightKg === 'number' && Number.isFinite(parsed.weightKg)) {
+    if (isPositiveInRange(parsed.weightKg, MAX_WEIGHT_KG)) {
       log.weightKg = parsed.weightKg;
     }
 
@@ -134,13 +204,9 @@ export class LocalStorageHealthRepository implements HealthRepository {
     if (!Array.isArray(parsed)) {
       return [];
     }
-    return parsed.filter(
-      (item): item is FoodItem =>
-        isRecord(item) &&
-        typeof item.id === 'string' &&
-        typeof item.name === 'string' &&
-        isRecord(item.per100g),
-    );
+    return parsed
+      .map(sanitizeCustomFood)
+      .filter((item): item is FoodItem => item !== null);
   }
 
   saveCustomFood(food: FoodItem): SaveResult {

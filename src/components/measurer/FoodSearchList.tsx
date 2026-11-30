@@ -27,13 +27,16 @@ function createCustomFoodId(): string {
   return `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function parseNonNegativeNumber(raw: string): number | null {
+const MAX_CUSTOM_FOOD_NAME_LENGTH = 100;
+const MAX_CUSTOM_MACRO = 100000;
+
+function parseNonNegativeNumber(raw: string, max: number): number | null {
   const trimmed = raw.trim();
   if (trimmed === '') {
     return null;
   }
   const value = Number(trimmed);
-  if (!Number.isFinite(value) || value < 0) {
+  if (!Number.isFinite(value) || value < 0 || value > max) {
     return null;
   }
   return value;
@@ -74,13 +77,13 @@ export function FoodSearchList({
       return;
     }
 
-    const calories = parseNonNegativeNumber(customCalories);
-    const protein = parseNonNegativeNumber(customProtein);
-    const carbs = parseNonNegativeNumber(customCarbs);
-    const fat = parseNonNegativeNumber(customFat);
+    const calories = parseNonNegativeNumber(customCalories, MAX_CUSTOM_MACRO);
+    const protein = parseNonNegativeNumber(customProtein, MAX_CUSTOM_MACRO);
+    const carbs = parseNonNegativeNumber(customCarbs, MAX_CUSTOM_MACRO);
+    const fat = parseNonNegativeNumber(customFat, MAX_CUSTOM_MACRO);
 
     if (calories === null || protein === null || carbs === null || fat === null) {
-      setFormError('Calories and macros must be valid non-negative numbers.');
+      setFormError(`Calories and macros must be valid numbers between 0 and ${MAX_CUSTOM_MACRO}.`);
       return;
     }
 
@@ -168,6 +171,7 @@ export function FoodSearchList({
             <input
               id="custom-food-name"
               type="text"
+              maxLength={MAX_CUSTOM_FOOD_NAME_LENGTH}
               value={customName}
               onChange={(event) => {
                 setCustomName(event.target.value);
@@ -191,6 +195,7 @@ export function FoodSearchList({
                 type="number"
                 inputMode="decimal"
                 min={0}
+                max={MAX_CUSTOM_MACRO}
                 step="any"
                 value={customCalories}
                 onChange={(event) => {
@@ -213,6 +218,7 @@ export function FoodSearchList({
                 type="number"
                 inputMode="decimal"
                 min={0}
+                max={MAX_CUSTOM_MACRO}
                 step="any"
                 value={customProtein}
                 onChange={(event) => {
@@ -235,6 +241,7 @@ export function FoodSearchList({
                 type="number"
                 inputMode="decimal"
                 min={0}
+                max={MAX_CUSTOM_MACRO}
                 step="any"
                 value={customCarbs}
                 onChange={(event) => {
@@ -257,6 +264,7 @@ export function FoodSearchList({
                 type="number"
                 inputMode="decimal"
                 min={0}
+                max={MAX_CUSTOM_MACRO}
                 step="any"
                 value={customFat}
                 onChange={(event) => {

@@ -23,12 +23,22 @@ const GOAL_OPTIONS: Array<{ value: GoalType; label: string }> = [
   { value: 'gain', label: 'Gain weight (+300 kcal)' },
 ];
 
-function parsePositiveNumber(raw: string): number | null {
+const MAX_NAME_LENGTH = 100;
+const MAX_AGE = 150;
+const MAX_HEIGHT_CM = 300;
+const MAX_WEIGHT_KG = 500;
+const MAX_WATER_TARGET_ML = 50000;
+const MAX_CUSTOM_CALORIES = 20000;
+
+function parsePositiveNumber(raw: string, max?: number): number | null {
   if (raw.trim() === '') {
     return null;
   }
   const value = Number(raw);
   if (!Number.isFinite(value) || value <= 0) {
+    return null;
+  }
+  if (max !== undefined && value > max) {
     return null;
   }
   return value;
@@ -52,10 +62,11 @@ export function ProfileSettings() {
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const previewAge = parsePositiveNumber(ageInput) ?? 0;
-  const previewHeight = parsePositiveNumber(heightInput) ?? 0;
-  const previewWeight = parsePositiveNumber(weightInput) ?? 0;
-  const previewCustomTarget = parsePositiveNumber(customTargetInput) ?? undefined;
+  const previewAge = parsePositiveNumber(ageInput, MAX_AGE) ?? 0;
+  const previewHeight = parsePositiveNumber(heightInput, MAX_HEIGHT_CM) ?? 0;
+  const previewWeight = parsePositiveNumber(weightInput, MAX_WEIGHT_KG) ?? 0;
+  const previewCustomTarget =
+    parsePositiveNumber(customTargetInput, MAX_CUSTOM_CALORIES) ?? undefined;
 
   const previewBmr = calculateBMR(previewWeight, previewHeight, previewAge, sex);
   const previewTdee = calculateTDEE(previewBmr, activityLevel);
@@ -71,41 +82,43 @@ export function ProfileSettings() {
     event.preventDefault();
     setSavedNotice(false);
 
-    const trimmedName = name.trim();
+    const trimmedName = name.trim().slice(0, MAX_NAME_LENGTH);
     if (!trimmedName) {
       setError('Please enter your name.');
       return;
     }
 
-    const parsedAge = parsePositiveNumber(ageInput);
+    const parsedAge = parsePositiveNumber(ageInput, MAX_AGE);
     if (parsedAge === null) {
-      setError('Age must be a positive number.');
+      setError(`Age must be a positive number up to ${MAX_AGE}.`);
       return;
     }
 
-    const parsedHeight = parsePositiveNumber(heightInput);
+    const parsedHeight = parsePositiveNumber(heightInput, MAX_HEIGHT_CM);
     if (parsedHeight === null) {
-      setError('Height must be a positive number.');
+      setError(`Height must be a positive number up to ${MAX_HEIGHT_CM} cm.`);
       return;
     }
 
-    const parsedWeight = parsePositiveNumber(weightInput);
+    const parsedWeight = parsePositiveNumber(weightInput, MAX_WEIGHT_KG);
     if (parsedWeight === null) {
-      setError('Weight must be a positive number.');
+      setError(`Weight must be a positive number up to ${MAX_WEIGHT_KG} kg.`);
       return;
     }
 
-    const parsedWaterTarget = parsePositiveNumber(waterTargetInput);
+    const parsedWaterTarget = parsePositiveNumber(waterTargetInput, MAX_WATER_TARGET_ML);
     if (parsedWaterTarget === null) {
-      setError('Daily water target must be a positive number.');
+      setError(`Daily water target must be a positive number up to ${MAX_WATER_TARGET_ML} ml.`);
       return;
     }
 
     let parsedCustomTarget: number | undefined;
     if (customTargetInput.trim() !== '') {
-      const candidate = parsePositiveNumber(customTargetInput);
+      const candidate = parsePositiveNumber(customTargetInput, MAX_CUSTOM_CALORIES);
       if (candidate === null) {
-        setError('Custom daily calorie target must be a positive number when provided.');
+        setError(
+          `Custom daily calorie target must be a positive number up to ${MAX_CUSTOM_CALORIES} when provided.`,
+        );
         return;
       }
       parsedCustomTarget = Math.round(candidate);
@@ -183,6 +196,7 @@ export function ProfileSettings() {
           <input
             id="profile-name"
             type="text"
+            maxLength={MAX_NAME_LENGTH}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -201,6 +215,8 @@ export function ProfileSettings() {
               id="profile-age"
               type="number"
               inputMode="numeric"
+              min={1}
+              max={MAX_AGE}
               value={ageInput}
               onChange={(e) => {
                 setAgeInput(e.target.value);
@@ -238,6 +254,8 @@ export function ProfileSettings() {
               id="profile-height"
               type="number"
               inputMode="decimal"
+              min={1}
+              max={MAX_HEIGHT_CM}
               value={heightInput}
               onChange={(e) => {
                 setHeightInput(e.target.value);
@@ -255,6 +273,8 @@ export function ProfileSettings() {
               id="profile-weight"
               type="number"
               inputMode="decimal"
+              min={0.1}
+              max={MAX_WEIGHT_KG}
               step="0.1"
               value={weightInput}
               onChange={(e) => {
@@ -319,6 +339,8 @@ export function ProfileSettings() {
             id="profile-custom-target"
             type="number"
             inputMode="numeric"
+            min={1}
+            max={MAX_CUSTOM_CALORIES}
             placeholder="Leave blank to auto-calculate"
             value={customTargetInput}
             onChange={(e) => {
@@ -340,6 +362,8 @@ export function ProfileSettings() {
             id="profile-water-target"
             type="number"
             inputMode="numeric"
+            min={1}
+            max={MAX_WATER_TARGET_ML}
             value={waterTargetInput}
             onChange={(e) => {
               setWaterTargetInput(e.target.value);
