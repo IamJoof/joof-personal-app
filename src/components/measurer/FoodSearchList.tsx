@@ -127,10 +127,12 @@ export function FoodSearchList({
           className="w-full rounded-2xl border border-slate-200/90 bg-[#f6f7f5] py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
         />
         {isLoading && (
-          <Loader2
-            className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin motion-reduce:animate-none text-emerald-600"
-            aria-label="Searching foods"
-          />
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2">
+            <Loader2
+              className="h-4 w-4 animate-spin text-emerald-600"
+              aria-label="Searching foods"
+            />
+          </span>
         )}
       </div>
 
