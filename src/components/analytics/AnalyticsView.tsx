@@ -31,7 +31,7 @@ function buildWeekOptions(todayDateKey: string, earliestHistoryDate: string): We
     currentMonday = shiftDateKey(currentMonday, -7);
   }
 
-  return options;
+  return options.reverse();
 }
 
 const BMI_CATEGORY_STYLES: Record<BmiCategory, { label: string; badgeClass: string }> = {

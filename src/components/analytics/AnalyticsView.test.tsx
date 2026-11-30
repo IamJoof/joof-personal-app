@@ -110,11 +110,11 @@ describe('AnalyticsView', () => {
     const optionLabels = Array.from(weekSelect.options).map((opt) => opt.text);
 
     expect(optionLabels).toEqual([
-      '30 - Nov - Monday',
-      '23 - Nov - Monday',
-      '16 - Nov - Monday',
-      '9 - Nov - Monday',
       '2 - Nov - Monday',
+      '9 - Nov - Monday',
+      '16 - Nov - Monday',
+      '23 - Nov - Monday',
+      '30 - Nov - Monday',
     ]);
     expect(weekSelect.value).toBe('2026-11-30');
 
