@@ -11,6 +11,7 @@ import {
   getEarliestHistoryDateKey,
   getTodayDateKey,
   getWeekDateKeys,
+  HISTORY_RETENTION_DAYS,
 } from '../domain/date';
 import { clampNonNegative, rescaleLoggedFoodByGrams } from '../domain/nutrition';
 import type { HealthRepository, SaveResult } from '../repositories/healthRepository';
@@ -23,6 +24,7 @@ export interface HealthContextValue {
   earliestHistoryDate: string;
   dailyLog: DailyLog;
   recentLogs: DailyLog[];
+  historyLogs: DailyLog[];
   customFoods: FoodItem[];
   storageWarning: string | null;
   clearStorageWarning: () => void;
@@ -253,6 +255,12 @@ export function HealthProvider({
     );
   }, [repository, selectedDate, dailyLog]);
 
+  const historyLogs = useMemo(() => {
+    return repository
+      .getRecentLogs(resolvedInitialDate, HISTORY_RETENTION_DAYS)
+      .map((log) => (log.dateKey === dailyLog.dateKey ? dailyLog : log));
+  }, [repository, resolvedInitialDate, dailyLog]);
+
   const value = useMemo<HealthContextValue>(
     () => ({
       profile,
@@ -260,6 +268,7 @@ export function HealthProvider({
       earliestHistoryDate,
       dailyLog,
       recentLogs,
+      historyLogs,
       customFoods,
       storageWarning,
       clearStorageWarning,
@@ -280,6 +289,7 @@ export function HealthProvider({
       earliestHistoryDate,
       dailyLog,
       recentLogs,
+      historyLogs,
       customFoods,
       storageWarning,
       clearStorageWarning,

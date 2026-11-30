@@ -123,4 +123,84 @@ describe('AnalyticsView', () => {
     expect(weekSelect.value).toBe('2026-11-23');
     expect(screen.getByText(/1800 kcal/i)).toBeInTheDocument();
   });
+
+  it('defaults to Calories view and toggles to Weight Trend showing 30-day Latest and 30d Change, then back to Calories', () => {
+    const repository = new InMemoryHealthRepository({
+      initialProfile: {
+        ...DEFAULT_USER_PROFILE,
+        heightCm: 175,
+        weightKg: 70,
+      },
+      initialLogs: {
+        '2026-11-10': createLogWithMeal('2026-11-10', 1800, 120, 180, 60, 70.5),
+        '2026-11-30': createLogWithMeal('2026-11-30', 1600, 110, 160, 55, 69.7),
+      },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-11-30">
+        <AnalyticsView />
+      </HealthProvider>,
+    );
+
+    const caloriesButton = screen.getByRole('button', { name: 'Calories' });
+    const weightButton = screen.getByRole('button', { name: 'Weight Trend' });
+
+    expect(caloriesButton).toHaveAttribute('aria-pressed', 'true');
+    expect(weightButton).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText(/Weekly Calorie Intake/i)).toBeInTheDocument();
+
+    fireEvent.click(weightButton);
+
+    expect(screen.getByRole('button', { name: 'Calories' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Weight Trend' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const weightSection = screen.getByRole('region', { name: 'Weight Trend' });
+    expect(within(weightSection).getByText(/Weight Trend \(30 Days\)/i)).toBeInTheDocument();
+    expect(within(weightSection).getByText('69.7 kg')).toBeInTheDocument();
+    expect(within(weightSection).getByText('-0.8 kg')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Calories' }));
+    expect(screen.getByText(/Weekly Calorie Intake/i)).toBeInTheDocument();
+  });
+
+  it('shows empty state in Weight Trend when 0 weight entries are logged in the 30-day window', () => {
+    const repository = new InMemoryHealthRepository({
+      initialLogs: {},
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-11-30">
+        <AnalyticsView />
+      </HealthProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Weight Trend' }));
+
+    expect(screen.getByText(/Weight Trend \(30 Days\)/i)).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getByText(/no weight entries logged in the last 30 days/i)).toBeInTheDocument();
+  });
+
+  it('shows single-point state in Weight Trend when only 1 weight entry is logged in the 30-day window', () => {
+    const repository = new InMemoryHealthRepository({
+      initialLogs: {
+        '2026-11-28': createLogWithMeal('2026-11-28', 1500, 100, 150, 50, 71.2),
+      },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-11-30">
+        <AnalyticsView />
+      </HealthProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Weight Trend' }));
+
+    expect(screen.getByText(/Weight Trend \(30 Days\)/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/71\.2 kg/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/log one more weigh-in to plot your 30-day trend line/i)).toBeInTheDocument();
+  });
 });
