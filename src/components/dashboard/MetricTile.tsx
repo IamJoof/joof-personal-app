@@ -12,11 +12,11 @@ interface MetricTileProps {
   onClick?: () => void;
 }
 
-const TONE_CLASSES: Record<MetricTileTone, string> = {
-  peach: 'bg-pastel-peach border-orange-200/60',
-  sky: 'bg-pastel-sky border-sky-200/60',
-  lavender: 'bg-pastel-lavender border-purple-200/60',
-  mint: 'bg-pastel-sage border-emerald-200/60',
+const ICON_BADGE_CLASSES: Record<MetricTileTone, string> = {
+  peach: 'bg-amber-50 text-amber-600 ring-1 ring-amber-200/70',
+  sky: 'bg-sky-50 text-sky-600 ring-1 ring-sky-200/70',
+  lavender: 'bg-violet-50 text-violet-600 ring-1 ring-violet-200/70',
+  mint: 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70',
 };
 
 export function MetricTile({
@@ -28,25 +28,31 @@ export function MetricTile({
   action,
   onClick,
 }: MetricTileProps) {
-  const baseClass = `flex flex-col justify-between rounded-3xl border p-4 text-left shadow-sm transition-transform ${TONE_CLASSES[tone]}`;
+  const baseClass =
+    'flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 text-left shadow-sm transition-all motion-reduce:transition-none';
 
   const content = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           {title}
         </span>
-        <span className="text-slate-700" aria-hidden="true">
+        <span
+          className={`flex items-center justify-center w-8 h-8 rounded-xl shrink-0 ${ICON_BADGE_CLASSES[tone]}`}
+          aria-hidden="true"
+        >
           {icon}
         </span>
       </div>
 
-      <div className="mt-2">
-        <div className="text-lg font-bold leading-tight text-slate-900">{value}</div>
-        {subtitle && <div className="mt-1 text-xs text-slate-600">{subtitle}</div>}
+      <div className="mt-3">
+        <div className="text-lg sm:text-xl font-bold leading-snug tracking-tight text-slate-900 tabular-nums">
+          {value}
+        </div>
+        {subtitle && <div className="mt-1.5 text-xs text-slate-500 tabular-nums">{subtitle}</div>}
       </div>
 
-      {action && <div className="mt-3">{action}</div>}
+      {action && <div className="mt-3.5">{action}</div>}
     </>
   );
 
@@ -55,7 +61,7 @@ export function MetricTile({
       <button
         type="button"
         onClick={onClick}
-        className={`${baseClass} w-full cursor-pointer hover:brightness-[0.98] active:scale-[0.99]`}
+        className={`${baseClass} w-full cursor-pointer hover:border-slate-300 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2`}
       >
         {content}
       </button>

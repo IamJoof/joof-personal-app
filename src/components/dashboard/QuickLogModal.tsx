@@ -101,39 +101,42 @@ export function QuickLogModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 px-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-log-modal-title"
-        className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="quick-log-modal-title" className="text-base font-semibold text-slate-900">
+            <h2
+              id="quick-log-modal-title"
+              className="text-base font-semibold tracking-tight text-slate-900"
+            >
               {config.title}
             </h2>
-            <p className="text-xs text-slate-500">{selectedDate}</p>
+            <p className="mt-0.5 text-xs text-slate-500 tabular-nums">{selectedDate}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
           <div>
             <label
               htmlFor="quick-log-input"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-semibold text-slate-700"
             >
               {config.label}
             </label>
-            <div className="mt-1.5 flex items-center gap-2">
+            <div className="mt-1.5 flex items-center gap-2.5">
               <input
                 id="quick-log-input"
                 type="number"
@@ -147,9 +150,9 @@ export function QuickLogModal({
                   if (error) setError(null);
                 }}
                 autoFocus
-                className="w-full rounded-2xl border border-slate-200 bg-[#faf9f6] px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-[#f6f7f5] px-3.5 py-2.5 text-sm font-medium text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
               />
-              <span className="text-xs font-medium text-slate-500">{config.unit}</span>
+              <span className="text-xs font-semibold text-slate-500 shrink-0">{config.unit}</span>
             </div>
 
             {error && (
@@ -159,17 +162,17 @@ export function QuickLogModal({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-2xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-2xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
             >
               Save
             </button>

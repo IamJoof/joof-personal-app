@@ -69,53 +69,64 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
   };
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-center justify-between rounded-3xl border border-slate-200/70 bg-white px-3 py-2.5 shadow-sm">
-        <button
-          type="button"
-          aria-label="Previous day"
-          onClick={() => setSelectedDate(shiftDateKey(selectedDate, -1))}
-          className="rounded-2xl p-2 text-slate-600 hover:bg-slate-100 transition-colors"
-        >
-          <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-        </button>
-
-        <div className="text-center">
-          <p className="text-sm font-semibold text-slate-900">
-            {formatDateLabel(selectedDate)}
+    <div className="space-y-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Daily Overview
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500">
+            Track your daily nutrition, hydration, and activity
           </p>
-          <p className="text-[11px] text-slate-400">{selectedDate}</p>
         </div>
 
-        <button
-          type="button"
-          aria-label="Next day"
-          onClick={() => setSelectedDate(shiftDateKey(selectedDate, 1))}
-          className="rounded-2xl p-2 text-slate-600 hover:bg-slate-100 transition-colors"
-        >
-          <ChevronRight className="w-5 h-5" aria-hidden="true" />
-        </button>
+        <div className="flex items-center justify-between sm:justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-2.5 py-2 shadow-sm">
+          <button
+            type="button"
+            aria-label="Previous day"
+            onClick={() => setSelectedDate(shiftDateKey(selectedDate, -1))}
+            className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          >
+            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+          </button>
+
+          <div className="min-w-[128px] text-center px-1">
+            <p className="text-sm font-semibold text-slate-900">
+              {formatDateLabel(selectedDate)}
+            </p>
+            <p className="text-[11px] text-slate-400 tabular-nums">{selectedDate}</p>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Next day"
+            onClick={() => setSelectedDate(shiftDateKey(selectedDate, 1))}
+            className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          >
+            <ChevronRight className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
       </header>
 
-      <section aria-label="Daily metrics" className="grid grid-cols-2 gap-3">
+      <section aria-label="Daily metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <MetricTile
           title="Calories"
           tone="peach"
           icon={<Flame className="w-4 h-4" />}
           value={`Remaining: ${summary.remainingCalories} kcal`}
           subtitle={
-            <div className="space-y-1.5">
-              <p>
+            <div className="space-y-2">
+              <p className="tabular-nums">
                 {summary.consumed.calories} / {summary.budget.targetCalories} kcal
               </p>
-              <div className="flex flex-wrap gap-1">
-                <span className="rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+              <div className="flex flex-wrap gap-1.5">
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
                   P {summary.consumed.protein}g
                 </span>
-                <span className="rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
                   C {summary.consumed.carbs}g
                 </span>
-                <span className="rounded-full bg-white/75 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
                   F {summary.consumed.fat}g
                 </span>
               </div>
@@ -135,7 +146,7 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
                 type="button"
                 aria-label="Add 250ml water"
                 onClick={() => addWater(250)}
-                className="flex-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm hover:bg-white transition-colors"
+                className="flex-1 rounded-xl bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-sky-700 ring-1 ring-sky-200/70 hover:bg-sky-100 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 +250ml
               </button>
@@ -143,9 +154,9 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
                 type="button"
                 aria-label="Edit water intake"
                 onClick={() => setActiveModal('water')}
-                className="rounded-full bg-white/70 p-1.5 text-slate-600 hover:bg-white transition-colors"
+                className="rounded-xl bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
-                <Pencil className="w-3 h-3" aria-hidden="true" />
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           }
@@ -166,7 +177,7 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
           icon={<Dumbbell className="w-4 h-4" />}
           value={`${summary.bonusDeficitCalories} kcal`}
           subtitle={
-            <span className="inline-block rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+            <span className="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200/70">
               Bonus deficit
             </span>
           }
@@ -175,15 +186,23 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
       </section>
 
       <section aria-label="Meals" className="space-y-3">
-        {MEAL_ORDER.map((meal) => (
-          <MealSection
-            key={meal}
-            meal={meal}
-            items={dailyLog.meals[meal]}
-            onAdd={onOpenMeasurer}
-            onRemove={removeMealItem}
-          />
-        ))}
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Meal Log
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {MEAL_ORDER.map((meal) => (
+            <MealSection
+              key={meal}
+              meal={meal}
+              items={dailyLog.meals[meal]}
+              onAdd={onOpenMeasurer}
+              onRemove={removeMealItem}
+            />
+          ))}
+        </div>
       </section>
 
       {activeModal && (

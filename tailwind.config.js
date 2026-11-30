@@ -5,6 +5,8 @@ export default {
     extend: {
       colors: {
         cream: '#faf9f6',
+        canvas: '#f6f7f5',
+        surface: '#ffffff',
         pastel: {
           sage: '#e8f3ec',
           sky: '#e7f2fa',
