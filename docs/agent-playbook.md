@@ -60,5 +60,11 @@ Implementer Subagent (TDD) -> Dedicated Verifier Subagent -> Playbook & Review B
   - Logged 3 non-blocking minor observations (redundant `onSelectFood` call on custom food create, small UUID helper duplication, and direct `Math.max` vs `calculateRemainingCalories` one-liner).
 
 ### Milestone 4 — Analytics, Profile Settings, PWA & Release Check
-- *Pending milestone completion.*
+- **What worked well:**
+  - Injecting `repository`, `searchService`, and `debounceMs` into `App` via optional props (DIP) enabled a true end-to-end `App.test.tsx` covering Food Measurer → Dashboard → Analytics → Profile Settings → Dashboard recalculation with zero mocks of `localStorage` or timers.
+  - Handling jsdom's missing `ResizeObserver` gracefully inside `IntakeChart` kept Recharts rendering cleanly in both tests and browsers.
+- **Whole-Branch Checker Verification:**
+  - Verified **72/72 tests passing** across 11 suites, clean TypeScript + Vite build, valid PWA manifest & icon in `dist/`, all 5 `Review Focus` edge-case classes pinned by tests, zero `refreshKey` hacks, zero `toISOString().split('T')[0]` bugs, and **zero AI attribution across all commits**.
+- **Overall Key Takeaway for Future AI-Agent Projects:**
+  - Separating **Implementer Subagents (TDD)** from an independent **Dedicated Checker / Verifier Subagent**, gated by **Human Final Review at small milestones**, produced a clean, well-documented codebase where every architectural decision and edge case stayed transparent and easy to review.
 
