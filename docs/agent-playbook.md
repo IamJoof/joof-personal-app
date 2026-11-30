@@ -42,10 +42,17 @@ Implementer Subagent (TDD) -> Dedicated Verifier Subagent -> Playbook & Review B
 - **Git hygiene:** Verified `v1.0.0` tagged on `main`, clean orphan `v2` branch, and zero AI attribution across all commits.
 
 ### Milestone 2 — Persistence, Food Search & Reactive State
-- *Pending milestone completion.*
+- **What worked well:**
+  - Designing `HealthRepository` with `InMemoryHealthRepository` (including `failWritesWith`) made `HealthContext` tests fast, deterministic, and completely decoupled from `localStorage`.
+  - Carrying Milestone 1's minor Checker note (`SaveResult` doc sync) straight into Task 4 kept `docs/spec.md`, `ADR 002`, and `src/repositories/` 100% aligned.
+- **TDD discipline:** 27 new tests added across repositories (9), food search service (11), and reactive state (7) — total 57/57 passing, proving timeout/abort handling, partial provider failure, corrupted storage recovery, quota warnings, and date-scoped mutations.
+- **What the Dedicated Checker Subagent verified & noted:**
+  - Verified zero direct `localStorage` calls outside `LocalStorageHealthRepository`, zero `refreshKey` hacks, clean timer/listener cleanup in `foodSearchService`, and zero AI attribution across all commits.
+  - Noted two low-priority minor items (tiny 6-line `clampMacro` duplication across the 2 external providers; clamping negative `waterMl` if manually corrupted in storage) — both logged as non-blocking.
 
 ### Milestone 3 — Core UI (Dashboard & Food Measurer)
 - *Pending milestone completion.*
 
 ### Milestone 4 — Analytics, Profile Settings, PWA & Release Check
 - *Pending milestone completion.*
+
