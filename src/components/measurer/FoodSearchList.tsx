@@ -111,6 +111,7 @@ export function FoodSearchList({
         />
         <input
           type="search"
+          maxLength={80}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           aria-label="Search foods"

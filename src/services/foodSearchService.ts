@@ -16,11 +16,25 @@ export interface FoodSearchServiceOptions {
   providers?: FoodSearchProvider[];
   timeoutMs?: number;
   seedFoods?: FoodItem[];
+  cacheTtlMs?: number;
+  maxCacheEntries?: number;
+  cooldownMs?: number;
 }
 
 const DEFAULT_TIMEOUT_MS = 2500;
+const MIN_EXTERNAL_QUERY_LENGTH = 2;
+const MAX_QUERY_LENGTH = 80;
+const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
+const DEFAULT_MAX_CACHE_ENTRIES = 50;
+const DEFAULT_COOLDOWN_MS = 5 * 60 * 1000;
 
 const createAbortError = (): DOMException => new DOMException('Aborted', 'AbortError');
+
+const isRateLimitError = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'status' in error &&
+  (error as { status?: unknown }).status === 429;
 
 const deduplicate = (items: FoodItem[]): FoodItem[] => {
   const seen = new Set<string>();
@@ -100,6 +114,12 @@ export function createFoodSearchService(
   const providers = options?.providers ?? [usdaProvider, openFoodFactsProvider];
   const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const seedFoods = options?.seedFoods ?? SEED_FOODS;
+  const cacheTtlMs = options?.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
+  const maxCacheEntries = options?.maxCacheEntries ?? DEFAULT_MAX_CACHE_ENTRIES;
+  const cooldownMs = options?.cooldownMs ?? DEFAULT_COOLDOWN_MS;
+
+  const cache = new Map<string, { items: FoodItem[]; expiresAt: number }>();
+  const providerCooldownUntil = new Map<FoodSearchProvider, number>();
 
   return {
     async search(
@@ -111,7 +131,7 @@ export function createFoodSearchService(
         throw createAbortError();
       }
 
-      const trimmedQuery = query.trim();
+      const trimmedQuery = query.trim().slice(0, MAX_QUERY_LENGTH);
       if (trimmedQuery.length === 0) {
         return {
           items: deduplicate([...customFoods, ...seedFoods]),
@@ -127,8 +147,39 @@ export function createFoodSearchService(
         matchesLocalQuery(item, lowerQuery),
       );
 
+      if (trimmedQuery.length < MIN_EXTERNAL_QUERY_LENGTH) {
+        return {
+          items: deduplicate([...customMatches, ...seedMatches]),
+          isOfflineFallback: false,
+        };
+      }
+
+      const now = Date.now();
+      const cached = cache.get(lowerQuery);
+      if (cached) {
+        if (cached.expiresAt > now) {
+          return {
+            items: deduplicate([...customMatches, ...cached.items, ...seedMatches]),
+            isOfflineFallback: false,
+          };
+        }
+        cache.delete(lowerQuery);
+      }
+
+      const activeProviders = providers.filter((provider) => {
+        const cooldownUntil = providerCooldownUntil.get(provider);
+        return cooldownUntil === undefined || now >= cooldownUntil;
+      });
+
+      if (activeProviders.length === 0) {
+        return {
+          items: deduplicate([...customMatches, ...seedMatches]),
+          isOfflineFallback: true,
+        };
+      }
+
       const settled = await Promise.allSettled(
-        providers.map((provider) =>
+        activeProviders.map((provider) =>
           runProviderWithTimeout(provider, trimmedQuery, timeoutMs, signal),
         ),
       );
@@ -140,14 +191,31 @@ export function createFoodSearchService(
       const externalItems: FoodItem[] = [];
       let succeededCount = 0;
 
-      for (const result of settled) {
+      for (let index = 0; index < settled.length; index += 1) {
+        const result = settled[index];
+        const provider = activeProviders[index];
         if (result.status === 'fulfilled') {
           succeededCount += 1;
           externalItems.push(...result.value);
+        } else if (isRateLimitError(result.reason) && cooldownMs > 0) {
+          providerCooldownUntil.set(provider, Date.now() + cooldownMs);
         }
       }
 
       if (succeededCount > 0) {
+        if (cacheTtlMs > 0 && maxCacheEntries > 0) {
+          if (cache.size >= maxCacheEntries && !cache.has(lowerQuery)) {
+            const oldestKey = cache.keys().next().value;
+            if (oldestKey !== undefined) {
+              cache.delete(oldestKey);
+            }
+          }
+          cache.set(lowerQuery, {
+            items: externalItems,
+            expiresAt: Date.now() + cacheTtlMs,
+          });
+        }
+
         return {
           items: deduplicate([...customMatches, ...externalItems, ...seedMatches]),
           isOfflineFallback: false,

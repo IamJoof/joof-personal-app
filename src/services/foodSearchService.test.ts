@@ -240,6 +240,111 @@ describe('foodSearchService', () => {
 
     await expect(searchPromise).rejects.toMatchObject({ name: 'AbortError' });
   });
+
+  it('skips external providers for 1-character queries and returns local matches with isOfflineFallback false', async () => {
+    const provider: FoodSearchProvider = {
+      name: 'usda',
+      search: vi.fn().mockResolvedValue([makeFood('u-1', 'Apple Pie', 'usda')]),
+    };
+    const customFood = makeFood('c-1', 'Almond Butter', 'custom');
+    const service = createFoodSearchService({
+      providers: [provider],
+      seedFoods: [
+        makeFood('s-1', 'Apple', 'seed'),
+        makeFood('s-2', 'Broccoli', 'seed'),
+      ],
+    });
+
+    const result = await service.search('a', [customFood]);
+
+    expect(provider.search).not.toHaveBeenCalled();
+    expect(result.isOfflineFallback).toBe(false);
+    expect(result.items.map((item) => item.id)).toEqual(['c-1', 's-1']);
+  });
+
+  it('caps queries longer than 80 characters to 80 characters before calling providers', async () => {
+    const provider: FoodSearchProvider = {
+      name: 'usda',
+      search: vi.fn().mockResolvedValue([]),
+    };
+    const service = createFoodSearchService({
+      providers: [provider],
+      seedFoods: [],
+    });
+
+    const longQuery = 'a'.repeat(120);
+    await service.search(longQuery, []);
+
+    expect(provider.search).toHaveBeenCalledTimes(1);
+    const [passedQuery] = (provider.search as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(passedQuery).toBe('a'.repeat(80));
+    expect(passedQuery).toHaveLength(80);
+  });
+
+  it('returns cached external results for repeated identical queries within TTL without calling providers again', async () => {
+    vi.useFakeTimers();
+    const provider: FoodSearchProvider = {
+      name: 'usda',
+      search: vi.fn().mockResolvedValue([makeFood('u-1', 'Wild Salmon', 'usda')]),
+    };
+    const service = createFoodSearchService({
+      providers: [provider],
+      seedFoods: [makeFood('s-1', 'Salmon', 'seed')],
+      cacheTtlMs: 60_000,
+    });
+
+    const first = await service.search('Salmon', []);
+    expect(provider.search).toHaveBeenCalledTimes(1);
+    expect(first.items.map((item) => item.id)).toEqual(['u-1', 's-1']);
+
+    const newCustom = makeFood('c-1', 'Smoked Salmon', 'custom');
+    const second = await service.search('  salmon  ', [newCustom]);
+    expect(provider.search).toHaveBeenCalledTimes(1);
+    expect(second.isOfflineFallback).toBe(false);
+    expect(second.items.map((item) => item.id)).toEqual(['c-1', 'u-1', 's-1']);
+  });
+
+  it('puts a provider into cooldown on HTTP 429 and skips it until cooldown expires', async () => {
+    vi.useFakeTimers();
+    const rateLimitError = Object.assign(new Error('Too Many Requests'), { status: 429 });
+
+    const rateLimitedProvider: FoodSearchProvider = {
+      name: 'usda',
+      search: vi
+        .fn()
+        .mockRejectedValueOnce(rateLimitError)
+        .mockResolvedValue([makeFood('u-1', 'Recovered Chicken', 'usda')]),
+    };
+    const healthyProvider: FoodSearchProvider = {
+      name: 'openfoodfacts',
+      search: vi.fn().mockResolvedValue([makeFood('o-1', 'OFF Chicken', 'openfoodfacts')]),
+    };
+
+    const service = createFoodSearchService({
+      providers: [rateLimitedProvider, healthyProvider],
+      seedFoods: [],
+      cooldownMs: 30_000,
+      cacheTtlMs: 0,
+    });
+
+    // First call triggers 429 on rateLimitedProvider
+    const first = await service.search('chicken', []);
+    expect(rateLimitedProvider.search).toHaveBeenCalledTimes(1);
+    expect(healthyProvider.search).toHaveBeenCalledTimes(1);
+    expect(first.items.map((item) => item.id)).toEqual(['o-1']);
+
+    // Second call during cooldown skips rateLimitedProvider
+    await vi.advanceTimersByTimeAsync(15_000);
+    await service.search('turkey', []);
+    expect(rateLimitedProvider.search).toHaveBeenCalledTimes(1);
+    expect(healthyProvider.search).toHaveBeenCalledTimes(2);
+
+    // After cooldown expires, rateLimitedProvider is called again
+    await vi.advanceTimersByTimeAsync(15_000);
+    const afterCooldown = await service.search('beef', []);
+    expect(rateLimitedProvider.search).toHaveBeenCalledTimes(2);
+    expect(afterCooldown.items.map((item) => item.id)).toEqual(['u-1', 'o-1']);
+  });
 });
 
 describe('usdaProvider', () => {
@@ -281,6 +386,39 @@ describe('usdaProvider', () => {
         brand: 'Farm Fresh',
         source: 'usda',
         per100g: { calories: 165, protein: 31, carbs: 0, fat: 0 },
+      },
+    ]);
+  });
+
+  it('throws a 429 rate-limit error when USDA responds with HTTP 429', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 429,
+    } as Response);
+
+    await expect(usdaProvider.search('chicken')).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('ignores malformed USDA food entries and non-array nutrients safely', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        foods: [
+          null,
+          'bad-entry',
+          { fdcId: 1, description: 123, foodNutrients: 'not-an-array' },
+          { fdcId: 2, description: '  Valid Oats ', brandOwner: 456, foodNutrients: null },
+        ],
+      }),
+    } as Response);
+
+    const items = await usdaProvider.search('oats');
+    expect(items).toEqual([
+      {
+        id: 'usda-2',
+        name: 'Valid Oats',
+        source: 'usda',
+        per100g: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       },
     ]);
   });
@@ -330,6 +468,39 @@ describe('openFoodFactsProvider', () => {
         brand: 'Fage',
         source: 'openfoodfacts',
         per100g: { calories: 59, protein: 10.3, carbs: 3.6, fat: 0 },
+      },
+    ]);
+  });
+
+  it('throws a 429 rate-limit error when Open Food Facts responds with HTTP 429', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 429,
+    } as Response);
+
+    await expect(openFoodFactsProvider.search('yogurt')).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('ignores malformed Open Food Facts product entries safely', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        products: [
+          null,
+          42,
+          { code: 123, product_name: 999 },
+          { code: 'abc', product_name: '  Plain Kefir  ', brands: 999, nutriments: null },
+        ],
+      }),
+    } as Response);
+
+    const items = await openFoodFactsProvider.search('kefir');
+    expect(items).toEqual([
+      {
+        id: 'off-abc',
+        name: 'Plain Kefir',
+        source: 'openfoodfacts',
+        per100g: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       },
     ]);
   });

@@ -21,6 +21,18 @@ interface UsdaSearchResponse {
 
 const USDA_SEARCH_URL = 'https://api.nal.usda.gov/fdc/v1/foods/search';
 
+class RateLimitError extends Error {
+  readonly status = 429;
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'RateLimitError';
+  }
+}
+
+const asTrimmedString = (value: unknown): string =>
+  typeof value === 'string' ? value.trim() : '';
+
 const clampMacro = (value: unknown): number => {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     return 0;
@@ -29,18 +41,21 @@ const clampMacro = (value: unknown): number => {
 };
 
 const getNutrientValue = (
-  nutrients: UsdaFoodNutrient[] | undefined,
+  nutrients: unknown,
   nutrientNumber: string,
   nutrientId: number,
 ): number => {
-  if (!nutrients) {
+  if (!Array.isArray(nutrients)) {
     return 0;
   }
   const match = nutrients.find(
     (nutrient) =>
-      nutrient.nutrientNumber === nutrientNumber || nutrient.nutrientId === nutrientId,
+      nutrient !== null &&
+      typeof nutrient === 'object' &&
+      ((nutrient as UsdaFoodNutrient).nutrientNumber === nutrientNumber ||
+        (nutrient as UsdaFoodNutrient).nutrientId === nutrientId),
   );
-  return clampMacro(match?.value);
+  return clampMacro((match as UsdaFoodNutrient | undefined)?.value);
 };
 
 export const usdaProvider: FoodSearchProvider = {
@@ -50,31 +65,52 @@ export const usdaProvider: FoodSearchProvider = {
     const url = `${USDA_SEARCH_URL}?api_key=DEMO_KEY&query=${encodeURIComponent(query)}&pageSize=10`;
     const response = await fetch(url, { signal });
 
+    if (response.status === 429) {
+      throw new RateLimitError('USDA search rate limited with status 429');
+    }
+
     if (!response.ok) {
       throw new Error(`USDA search failed with status ${response.status}`);
     }
 
-    const data = (await response.json()) as UsdaSearchResponse;
-    const foods = Array.isArray(data.foods) ? data.foods : [];
+    const data: unknown = await response.json();
+    const foods =
+      data !== null &&
+      typeof data === 'object' &&
+      Array.isArray((data as UsdaSearchResponse).foods)
+        ? (data as UsdaSearchResponse).foods!
+        : [];
 
     const items: FoodItem[] = [];
-    for (const food of foods) {
-      const name = food.description?.trim();
+    for (let index = 0; index < foods.length; index += 1) {
+      const food = foods[index] as unknown;
+      if (!food || typeof food !== 'object') {
+        continue;
+      }
+
+      const record = food as Partial<UsdaFood>;
+      const name = asTrimmedString(record.description);
       if (!name) {
         continue;
       }
 
-      const brand = food.brandOwner?.trim() || food.brandName?.trim() || undefined;
+      const brand =
+        asTrimmedString(record.brandOwner) || asTrimmedString(record.brandName) || undefined;
+      const fdcId =
+        typeof record.fdcId === 'number' && Number.isFinite(record.fdcId)
+          ? record.fdcId
+          : index;
+
       items.push({
-        id: `usda-${food.fdcId}`,
+        id: `usda-${fdcId}`,
         name,
         ...(brand ? { brand } : {}),
         source: 'usda',
         per100g: {
-          calories: getNutrientValue(food.foodNutrients, '208', 1008),
-          protein: getNutrientValue(food.foodNutrients, '203', 1003),
-          carbs: getNutrientValue(food.foodNutrients, '205', 1005),
-          fat: getNutrientValue(food.foodNutrients, '204', 1004),
+          calories: getNutrientValue(record.foodNutrients, '208', 1008),
+          protein: getNutrientValue(record.foodNutrients, '203', 1003),
+          carbs: getNutrientValue(record.foodNutrients, '205', 1005),
+          fat: getNutrientValue(record.foodNutrients, '204', 1004),
         },
       });
     }

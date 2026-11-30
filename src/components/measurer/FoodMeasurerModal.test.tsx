@@ -319,4 +319,48 @@ describe('FoodMeasurerModal', () => {
       },
     });
   });
+
+  it('caps search input maxLength to 80 and does not re-trigger search when adding a custom food', async () => {
+    const repository = new InMemoryHealthRepository();
+    const searchService: FoodSearchService = {
+      search: vi.fn().mockResolvedValue({
+        items: [CHICKEN_BREAST],
+        isOfflineFallback: false,
+      }),
+    };
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-05">
+        <FoodMeasurerModal
+          isOpen={true}
+          initialMeal="lunch"
+          onClose={vi.fn()}
+          searchService={searchService}
+          debounceMs={0}
+        />
+      </HealthProvider>,
+    );
+
+    const searchInput = screen.getByLabelText('Search foods');
+    expect(searchInput).toHaveAttribute('maxLength', '80');
+
+    await screen.findByRole('button', { name: /Chicken Breast/i });
+    expect(searchService.search).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Add Custom Food/i }));
+    const form = screen.getByRole('form', { name: /Add custom food/i });
+    fireEvent.change(within(form).getByLabelText(/Food name/i), {
+      target: { value: 'Overnight Oats' },
+    });
+    fireEvent.change(within(form).getByLabelText(/Calories/i), { target: { value: '350' } });
+    fireEvent.change(within(form).getByLabelText(/Protein/i), { target: { value: '14' } });
+    fireEvent.change(within(form).getByLabelText(/Carbs/i), { target: { value: '55' } });
+    fireEvent.change(within(form).getByLabelText(/Fat/i), { target: { value: '7' } });
+    fireEvent.click(within(form).getByRole('button', { name: /Save Custom Food/i }));
+
+    expect(await screen.findByRole('button', { name: /Overnight Oats/i })).toBeInTheDocument();
+    // Wait a tick to ensure no debounced search fires after customFoods state updates
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(searchService.search).toHaveBeenCalledTimes(1);
+  });
 });

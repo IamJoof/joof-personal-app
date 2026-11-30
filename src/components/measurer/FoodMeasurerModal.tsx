@@ -1,5 +1,5 @@
 import { Scale, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { scaleNutritionByGrams } from '../../domain/nutrition';
 import {
   defaultFoodSearchService,
@@ -20,7 +20,7 @@ export interface FoodMeasurerModalProps {
   debounceMs?: number;
 }
 
-const DEFAULT_DEBOUNCE_MS = 250;
+const DEFAULT_DEBOUNCE_MS = 350;
 const DEFAULT_GRAMS_INPUT = '100';
 
 const MEAL_OPTIONS: Array<{ value: MealType; label: string }> = [
@@ -46,6 +46,8 @@ export function FoodMeasurerModal({
 }: FoodMeasurerModalProps) {
   const { selectedDate, customFoods, addMealItem, addCustomFood } = useHealth();
   const { remainingCalories } = useDailySummary();
+  const customFoodsRef = useRef(customFoods);
+  customFoodsRef.current = customFoods;
 
   const [selectedMeal, setSelectedMeal] = useState<MealType>(initialMeal);
   const [query, setQuery] = useState('');
@@ -93,7 +95,7 @@ export function FoodMeasurerModal({
 
     const timer = setTimeout(() => {
       searchService
-        .search(query, customFoods, controller.signal)
+        .search(query, customFoodsRef.current, controller.signal)
         .then((result) => {
           if (controller.signal.aborted) {
             return;
@@ -122,7 +124,7 @@ export function FoodMeasurerModal({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [isOpen, query, customFoods, searchService, debounceMs]);
+  }, [isOpen, query, searchService, debounceMs]);
 
   if (!isOpen) {
     return null;
@@ -136,6 +138,7 @@ export function FoodMeasurerModal({
   const handleCreateCustomFood = (food: FoodItem) => {
     addCustomFood(food);
     setSelectedFood(food);
+    setItems((prev) => [food, ...prev.filter((item) => item.id !== food.id)]);
   };
 
   const handleAddToMeal = () => {
