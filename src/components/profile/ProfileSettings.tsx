@@ -144,7 +144,7 @@ export function ProfileSettings() {
   };
 
   const inputClass =
-    'mt-1.5 w-full rounded-2xl border border-slate-200/90 bg-[#f6f7f5] px-3.5 py-2.5 text-sm text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
+    'mt-1.5 w-full rounded-2xl border border-slate-200/90 bg-[#f6f7f5] px-3.5 py-2.5 text-sm text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/15 dark:bg-[#1c2b25] dark:text-[#eef5f0] dark:placeholder:text-[#6f857a] dark:focus:bg-[#21332c]';
 
   return (
     <div className="space-y-6">
@@ -153,10 +153,10 @@ export function ProfileSettings() {
           <User className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
-          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#1a1d1a]">
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#1a1d1a] dark:text-[#eef5f0]">
             Profile &amp; Goals
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-[#94a89e]">
             Biometrics, daily calorie budget &amp; hydration target
           </p>
         </div>
@@ -166,11 +166,11 @@ export function ProfileSettings() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="space-y-5 rounded-3xl border border-emerald-200/60 bg-white/95 p-5 shadow-[0_8px_28px_-8px_rgba(26,29,26,0.08)] sm:p-6 lg:col-span-8"
+          className="space-y-5 rounded-3xl border border-emerald-200/60 bg-white/95 p-5 shadow-[0_8px_28px_-8px_rgba(26,29,26,0.08)] dark:border-emerald-500/20 dark:bg-[#16221d]/95 dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)] sm:p-6 lg:col-span-8"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label htmlFor="profile-name" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-name" className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]">
                 Name
               </label>
               <input
@@ -187,7 +187,7 @@ export function ProfileSettings() {
             </div>
 
             <div>
-              <label htmlFor="profile-age" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-age" className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]">
                 Age
               </label>
               <input
@@ -206,7 +206,7 @@ export function ProfileSettings() {
             </div>
 
             <div>
-              <label htmlFor="profile-sex" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-sex" className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]">
                 Sex
               </label>
               <select
@@ -224,7 +224,7 @@ export function ProfileSettings() {
             </div>
 
             <div>
-              <label htmlFor="profile-height" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-height" className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]">
                 Height (cm)
               </label>
               <input
@@ -243,7 +243,7 @@ export function ProfileSettings() {
             </div>
 
             <div>
-              <label htmlFor="profile-weight" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-weight" className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]">
                 Weight (kg)
               </label>
               <input
@@ -265,7 +265,7 @@ export function ProfileSettings() {
             <div>
               <label
                 htmlFor="profile-activity"
-                className="block text-xs font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]"
               >
                 Activity Level
               </label>
@@ -287,7 +287,7 @@ export function ProfileSettings() {
             </div>
 
             <div>
-              <label htmlFor="profile-goal" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="profile-goal" className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]">
                 Goal Type
               </label>
               <select
@@ -310,7 +310,7 @@ export function ProfileSettings() {
             <div>
               <label
                 htmlFor="profile-custom-target"
-                className="block text-xs font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]"
               >
                 Custom Daily Calorie Target (optional)
               </label>
@@ -333,7 +333,7 @@ export function ProfileSettings() {
             <div>
               <label
                 htmlFor="profile-water-target"
-                className="block text-xs font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]"
               >
                 Daily Water Target (ml)
               </label>
@@ -356,7 +356,7 @@ export function ProfileSettings() {
           {error && (
             <p
               role="alert"
-              className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800"
+              className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-400/30 dark:bg-rose-950/50 dark:text-rose-200"
             >
               {error}
             </p>
@@ -365,9 +365,9 @@ export function ProfileSettings() {
           {savedNotice && (
             <p
               role="status"
-              className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800"
+              className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-950/50 dark:text-emerald-200"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <span>Profile saved</span>
             </p>
           )}
@@ -384,15 +384,15 @@ export function ProfileSettings() {
 
         <section
           aria-label="Live metabolic preview"
-          className="space-y-4 rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-[#f2fbf5] via-white to-[#eef7f2]/70 p-5 shadow-[0_8px_28px_-8px_rgba(26,29,26,0.08)] lg:sticky lg:top-6 lg:col-span-4"
+          className="space-y-4 rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-[#f2fbf5] via-white to-[#eef7f2]/70 p-5 shadow-[0_8px_28px_-8px_rgba(26,29,26,0.08)] dark:border-emerald-500/20 dark:from-[#15251e] dark:via-[#16221d] dark:to-[#13201b] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)] lg:sticky lg:top-6 lg:col-span-4"
         >
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/20">
               <Activity className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-slate-900">Metabolic Calibration</h2>
-              <p className="text-xs text-slate-500">Live targets from your biometrics</p>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-[#eef5f0]">Metabolic Calibration</h2>
+              <p className="text-xs text-slate-500 dark:text-[#94a89e]">Live targets from your biometrics</p>
             </div>
           </div>
 
@@ -412,31 +412,31 @@ export function ProfileSettings() {
           </div>
 
           <div className="grid grid-cols-1 gap-2.5">
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/60 bg-white/90 px-3.5 py-3 shadow-sm">
-              <p className="text-xs font-medium text-slate-600">Basal Metabolic Rate (BMR)</p>
-              <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/60 bg-white/90 px-3.5 py-3 shadow-sm dark:border-emerald-500/20 dark:bg-[#1c2b25]">
+              <p className="text-xs font-medium text-slate-600 dark:text-[#94a89e]">Basal Metabolic Rate (BMR)</p>
+              <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums dark:text-[#eef5f0]">
                 {previewBmr} kcal
               </p>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/60 bg-white/90 px-3.5 py-3 shadow-sm">
-              <p className="text-xs font-medium text-slate-600">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/60 bg-white/90 px-3.5 py-3 shadow-sm dark:border-emerald-500/20 dark:bg-[#1c2b25]">
+              <p className="text-xs font-medium text-slate-600 dark:text-[#94a89e]">
                 Total Daily Energy Expenditure (TDEE)
               </p>
-              <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums">
+              <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums dark:text-[#eef5f0]">
                 {previewTdee} kcal
               </p>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-violet-200/60 bg-white/90 px-3.5 py-3 shadow-sm">
-              <p className="text-xs font-medium text-slate-600">Body Mass Index (BMI)</p>
-              <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-violet-200/60 bg-white/90 px-3.5 py-3 shadow-sm dark:border-violet-400/20 dark:bg-[#1c2b25]">
+              <p className="text-xs font-medium text-slate-600 dark:text-[#94a89e]">Body Mass Index (BMI)</p>
+              <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums dark:text-[#eef5f0]">
                 {previewBmi.value}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-2xl border border-emerald-200/70 bg-emerald-50/75 px-3.5 py-2.5 text-xs">
-            <span className="font-medium text-emerald-900">Healthy weight range</span>
-            <span className="font-semibold text-emerald-950 tabular-nums">
+          <div className="flex items-center justify-between rounded-2xl border border-emerald-200/70 bg-emerald-50/75 px-3.5 py-2.5 text-xs dark:border-emerald-500/25 dark:bg-emerald-950/40">
+            <span className="font-medium text-emerald-900 dark:text-emerald-200">Healthy weight range</span>
+            <span className="font-semibold text-emerald-950 tabular-nums dark:text-emerald-100">
               {previewBmi.healthyMinKg}–{previewBmi.healthyMaxKg} kg
             </span>
           </div>

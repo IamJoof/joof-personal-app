@@ -99,22 +99,22 @@ export function EditMealItemModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 px-4 backdrop-blur-sm">
+    <div className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 px-4 backdrop-blur-sm dark:bg-black/70">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-meal-item-title"
-        className="w-full max-w-sm rounded-3xl border border-emerald-200/70 bg-white p-5 sm:p-6 shadow-2xl space-y-4"
+        className="animate-modal-panel w-full max-w-sm rounded-3xl border border-emerald-200/70 bg-white p-5 sm:p-6 shadow-2xl space-y-4 dark:border-emerald-500/25 dark:bg-[#16221d]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2
               id="edit-meal-item-title"
-              className="truncate text-base font-semibold tracking-tight text-slate-900"
+              className="truncate text-base font-semibold tracking-tight text-slate-900 dark:text-[#eef5f0]"
             >
               Edit {item.name}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+            <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-[#94a89e]">
               {mealLabel} · Current: {formatPortionSummary(item)} ({item.nutrition.calories} kcal)
             </p>
           </div>
@@ -122,7 +122,7 @@ export function EditMealItemModal({
             type="button"
             onClick={onClose}
             aria-label={`Cancel edit ${item.name}`}
-            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-[#7c9287] dark:hover:bg-white/10 dark:hover:text-[#eef5f0]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -134,7 +134,7 @@ export function EditMealItemModal({
               <div>
                 <label
                   htmlFor="edit-meal-quantity-input"
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]"
                 >
                   {isGramMode ? 'Portion (grams)' : `Quantity (${activeServing.label})`}
                 </label>
@@ -151,7 +151,7 @@ export function EditMealItemModal({
                       ? `Edit grams for ${item.name}`
                       : `Edit portion quantity for ${item.name}`
                   }
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-[#f6f7f5] px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-[#f6f7f5] px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/15 dark:bg-[#1c2b25] dark:text-[#eef5f0] dark:focus:bg-[#21332c]"
                 />
               </div>
 
@@ -159,7 +159,7 @@ export function EditMealItemModal({
                 <div>
                   <label
                     htmlFor="edit-meal-unit-select"
-                    className="block text-xs font-medium text-slate-700"
+                    className="block text-xs font-medium text-slate-700 dark:text-[#c7d6ce]"
                   >
                     Unit
                   </label>
@@ -168,7 +168,7 @@ export function EditMealItemModal({
                     aria-label="Edit portion unit"
                     value={activeServing.id}
                     onChange={(event) => handleUnitChange(event.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-[#f6f7f5] px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-[#f6f7f5] px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/15 dark:bg-[#1c2b25] dark:text-[#eef5f0] dark:focus:bg-[#21332c]"
                   >
                     {unitOptions.map((option) => (
                       <option key={option.id} value={option.id}>
@@ -192,7 +192,7 @@ export function EditMealItemModal({
                       className={`flex-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium tabular-nums transition-colors motion-reduce:transition-none ${
                         parsedQty === preset
                           ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50 dark:border-white/10 dark:bg-[#1c2b25] dark:text-[#c7d6ce] dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/10'
                       }`}
                     >
                       {preset}g
@@ -206,7 +206,7 @@ export function EditMealItemModal({
                       className={`flex-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium tabular-nums transition-colors motion-reduce:transition-none ${
                         parsedQty === preset
                           ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50 dark:border-white/10 dark:bg-[#1c2b25] dark:text-[#c7d6ce] dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/10'
                       }`}
                     >
                       {preset}
@@ -215,16 +215,16 @@ export function EditMealItemModal({
             </div>
 
             {preview && (
-              <div className="rounded-2xl border border-slate-200/70 bg-[#f6f7f5] p-3 text-xs">
+              <div className="rounded-2xl border border-slate-200/70 bg-[#f6f7f5] p-3 text-xs dark:border-white/10 dark:bg-[#1c2b25]">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-slate-600">
+                  <span className="font-medium text-slate-600 dark:text-[#94a89e]">
                     Updated nutrition{!isGramMode ? ` (≈ ${computedGrams}g)` : ''}
                   </span>
-                  <span className="font-bold text-slate-900 tabular-nums">
+                  <span className="font-bold text-slate-900 tabular-nums dark:text-[#eef5f0]">
                     {preview.nutrition.calories} kcal
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
+                <p className="mt-1 text-[11px] text-slate-500 tabular-nums dark:text-[#94a89e]">
                   P {preview.nutrition.protein}g · C {preview.nutrition.carbs}g · F{' '}
                   {preview.nutrition.fat}g
                 </p>
@@ -235,7 +235,7 @@ export function EditMealItemModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-200 transition-colors motion-reduce:transition-none"
+                className="rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-200 transition-colors motion-reduce:transition-none dark:bg-white/10 dark:text-[#c7d6ce] dark:hover:bg-white/15"
               >
                 Cancel
               </button>
@@ -251,11 +251,11 @@ export function EditMealItemModal({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/75 p-4 text-center space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/75 p-4 text-center space-y-1.5 dark:border-emerald-500/30 dark:bg-emerald-950/40">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                 Confirm Portion Change
               </p>
-              <p className="text-sm font-semibold text-emerald-950 tabular-nums">
+              <p className="text-sm font-semibold text-emerald-950 tabular-nums dark:text-emerald-100">
                 Apply change: {formatPortionSummary(item)} ({item.nutrition.calories} kcal) →{' '}
                 {preview ? formatPortionSummary(preview) : formatPortionSummary(item)} (
                 {preview?.nutrition.calories ?? item.nutrition.calories} kcal)?
@@ -266,7 +266,7 @@ export function EditMealItemModal({
               <button
                 type="button"
                 onClick={() => setIsConfirming(false)}
-                className="rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-200 transition-colors motion-reduce:transition-none"
+                className="rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-200 transition-colors motion-reduce:transition-none dark:bg-white/10 dark:text-[#c7d6ce] dark:hover:bg-white/15"
               >
                 Back
               </button>

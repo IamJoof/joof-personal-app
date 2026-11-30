@@ -2,13 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --chart-grid: #ecfdf5;
+  --chart-tick: #64748b;
+  --chart-cursor: #ecfdf5;
+  --chart-ref-line: #0f766e;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #a7f3d0;
+  --chart-tooltip-text: #0f172a;
+  --chart-tooltip-label: #475569;
+  --ring-track-protein: #d1fae5;
+  --ring-track-carbs: #fef3c7;
+  --ring-track-fat: #e0f2fe;
+}
+
+.dark {
+  color-scheme: dark;
+  --chart-grid: rgba(52, 211, 153, 0.12);
+  --chart-tick: #94a89e;
+  --chart-cursor: rgba(52, 211, 153, 0.10);
+  --chart-ref-line: #34d399;
+  --chart-tooltip-bg: #16221d;
+  --chart-tooltip-border: rgba(52, 211, 153, 0.28);
+  --chart-tooltip-text: #eef5f0;
+  --chart-tooltip-label: #94a89e;
+  --ring-track-protein: rgba(16, 185, 129, 0.20);
+  --ring-track-carbs: rgba(245, 158, 11, 0.20);
+  --ring-track-fat: rgba(14, 165, 233, 0.20);
+}
+
 @layer base {
   body {
     @apply bg-[#f6faf6] text-[#1a1d1a] antialiased;
     background-image: linear-gradient(135deg, #f3faf4 0%, #faf9f6 52%, #edf6f0 100%);
     background-attachment: fixed;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      sans-serif;
     margin: 0;
+  }
+
+  .dark body {
+    background-color: #0f1714;
+    color: #eef5f0;
+    background-image: linear-gradient(135deg, #0d1512 0%, #0f1714 52%, #13201b 100%);
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
   }
 }
 
@@ -27,8 +69,59 @@
   animation: shimmer 1.6s ease-in-out infinite;
 }
 
+.dark .animate-shimmer {
+  background: linear-gradient(90deg, #16221d 25%, #22352d 50%, #16221d 75%);
+  background-size: 200% 100%;
+}
+
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-modal-backdrop {
+  animation: modalBackdropIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-panel {
+  animation: modalPanelIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-toast-in {
+  animation: toastIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-shimmer {
+  .animate-shimmer,
+  .animate-modal-backdrop,
+  .animate-modal-panel,
+  .animate-toast-in {
     animation: none;
   }
 }

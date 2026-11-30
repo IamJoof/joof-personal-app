@@ -111,12 +111,12 @@ export function QuickLogModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 px-4 backdrop-blur-sm">
+    <div className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 px-4 backdrop-blur-sm dark:bg-black/70">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-log-modal-title"
-        className="w-full max-w-sm rounded-3xl border border-emerald-200/70 bg-white p-5 sm:p-6 shadow-2xl"
+        className="animate-modal-panel w-full max-w-sm rounded-3xl border border-emerald-200/70 bg-white p-5 sm:p-6 shadow-2xl dark:border-emerald-500/25 dark:bg-[#16221d]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -128,18 +128,18 @@ export function QuickLogModal({
             <div>
               <h2
                 id="quick-log-modal-title"
-                className="text-base font-semibold tracking-tight text-slate-900"
+                className="text-base font-semibold tracking-tight text-slate-900 dark:text-[#eef5f0]"
               >
                 {config.title}
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">{selectedDate}</p>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-[#94a89e]">{selectedDate}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-[#7c9287] dark:hover:bg-white/10 dark:hover:text-[#eef5f0]"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -149,7 +149,7 @@ export function QuickLogModal({
           <div>
             <label
               htmlFor="quick-log-input"
-              className="block text-xs font-semibold text-slate-700"
+              className="block text-xs font-semibold text-slate-700 dark:text-[#c7d6ce]"
             >
               {config.label}
             </label>
@@ -167,13 +167,13 @@ export function QuickLogModal({
                   if (error) setError(null);
                 }}
                 autoFocus
-                className="w-full rounded-xl border border-slate-200 bg-[#f6f7f5] px-3.5 py-2.5 text-sm font-medium text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-slate-200 bg-[#f6f7f5] px-3.5 py-2.5 text-sm font-medium text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/15 dark:bg-[#1c2b25] dark:text-[#eef5f0] dark:focus:bg-[#21332c]"
               />
-              <span className="text-xs font-semibold text-slate-500 shrink-0">{config.unit}</span>
+              <span className="text-xs font-semibold text-slate-500 shrink-0 dark:text-[#94a89e]">{config.unit}</span>
             </div>
 
             {error && (
-              <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600">
+              <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
                 {error}
               </p>
             )}
@@ -183,13 +183,13 @@ export function QuickLogModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+              className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:text-[#c7d6ce] dark:hover:bg-white/10 dark:focus-visible:ring-offset-[#16221d]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 hover:from-emerald-600 hover:to-teal-700 transition-all motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+              className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 hover:from-emerald-600 hover:to-teal-700 transition-all motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#16221d]"
             >
               Save
             </button>

@@ -140,13 +140,13 @@ export function FoodSearchList({
   };
 
   const customInputClass =
-    'mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
+    'mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/15 dark:bg-[#16221d] dark:text-[#eef5f0]';
 
   return (
     <div className="flex min-h-0 flex-1 flex-col space-y-3">
       <div className="relative">
         <Search
-          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-[#7c9287]"
           aria-hidden="true"
         />
         <input
@@ -156,12 +156,12 @@ export function FoodSearchList({
           onChange={(event) => onQueryChange(event.target.value)}
           aria-label="Search foods"
           placeholder="Search foods (e.g. chicken, oats, rice)..."
-          className="w-full rounded-2xl border border-slate-200/90 bg-[#f6f7f5] py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          className="w-full rounded-2xl border border-slate-200/90 bg-[#f6f7f5] py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/15 dark:bg-[#1c2b25] dark:text-[#eef5f0] dark:placeholder:text-[#6f857a] dark:focus:bg-[#21332c]"
         />
         {isLoading && (
           <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2">
             <Loader2
-              className="h-4 w-4 animate-spin text-emerald-600"
+              className="h-4 w-4 animate-spin text-emerald-600 dark:text-emerald-400"
               aria-label="Searching foods"
             />
           </span>
@@ -173,7 +173,7 @@ export function FoodSearchList({
           <span
             role="status"
             aria-live="polite"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300"
           >
             <span
               className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none"
@@ -182,12 +182,12 @@ export function FoodSearchList({
             Searching nutrition databases...
           </span>
         ) : isOfflineFallback ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
-            <WifiOff className="h-3 w-3 text-amber-600" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 dark:border-amber-400/30 dark:bg-amber-950/50 dark:text-amber-200">
+            <WifiOff className="h-3 w-3 text-amber-600 dark:text-amber-400" aria-hidden="true" />
             Offline / Local results
           </span>
         ) : (
-          <span className="text-xs text-slate-500 tabular-nums">
+          <span className="text-xs text-slate-500 tabular-nums dark:text-[#94a89e]">
             {items.length} result{items.length === 1 ? '' : 's'}
           </span>
         )}
@@ -196,7 +196,7 @@ export function FoodSearchList({
           type="button"
           onClick={() => setIsCustomFormOpen((prev) => !prev)}
           aria-expanded={isCustomFormOpen}
-          className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-emerald-700 transition-colors motion-reduce:transition-none hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-emerald-700 transition-colors motion-reduce:transition-none hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-emerald-300 dark:hover:bg-emerald-500/15"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Add Custom Food
@@ -213,10 +213,10 @@ export function FoodSearchList({
           aria-label="Add custom food"
           onSubmit={handleCreateSubmit}
           noValidate
-          className="space-y-3 rounded-2xl border border-slate-200/80 bg-[#f6f7f5] p-3.5"
+          className="space-y-3 rounded-2xl border border-slate-200/80 bg-[#f6f7f5] p-3.5 dark:border-white/10 dark:bg-[#1c2b25]"
         >
           <div>
-            <label htmlFor="custom-food-name" className="block text-[11px] font-medium text-slate-700">
+            <label htmlFor="custom-food-name" className="block text-[11px] font-medium text-slate-700 dark:text-[#c7d6ce]">
               Food name
             </label>
             <input
@@ -229,7 +229,7 @@ export function FoodSearchList({
                 if (formError) setFormError(null);
               }}
               placeholder="e.g. Chicken Adobo"
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/15 dark:bg-[#16221d] dark:text-[#eef5f0] dark:placeholder:text-[#6f857a]"
             />
           </div>
 
@@ -237,7 +237,7 @@ export function FoodSearchList({
             <div>
               <label
                 htmlFor="custom-food-unit"
-                className="block text-[11px] font-medium text-slate-700"
+                className="block text-[11px] font-medium text-slate-700 dark:text-[#c7d6ce]"
               >
                 Household unit (per 1)
               </label>
@@ -249,7 +249,7 @@ export function FoodSearchList({
                   setCustomUnit(event.target.value);
                   if (formError) setFormError(null);
                 }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/15 dark:bg-[#16221d] dark:text-[#eef5f0]"
               >
                 {CUSTOM_UNIT_OPTIONS.map((unit) => (
                   <option key={unit} value={unit}>
@@ -262,7 +262,7 @@ export function FoodSearchList({
             <div>
               <label
                 htmlFor="custom-food-grams"
-                className="block text-[11px] font-medium text-slate-700"
+                className="block text-[11px] font-medium text-slate-700 dark:text-[#c7d6ce]"
               >
                 Grams per {customUnit} (optional)
               </label>
@@ -288,7 +288,7 @@ export function FoodSearchList({
             <div>
               <label
                 htmlFor="custom-food-calories"
-                className="block text-[11px] font-medium text-slate-700"
+                className="block text-[11px] font-medium text-slate-700 dark:text-[#c7d6ce]"
               >
                 Calories / {customUnit}
               </label>
@@ -311,7 +311,7 @@ export function FoodSearchList({
             <div>
               <label
                 htmlFor="custom-food-protein"
-                className="block text-[11px] font-medium text-slate-700"
+                className="block text-[11px] font-medium text-slate-700 dark:text-[#c7d6ce]"
               >
                 Protein (g)
               </label>
@@ -334,7 +334,7 @@ export function FoodSearchList({
             <div>
               <label
                 htmlFor="custom-food-carbs"
-                className="block text-[11px] font-medium text-slate-700"
+                className="block text-[11px] font-medium text-slate-700 dark:text-[#c7d6ce]"
               >
                 Carbs (g)
               </label>
@@ -357,7 +357,7 @@ export function FoodSearchList({
             <div>
               <label
                 htmlFor="custom-food-fat"
-                className="block text-[11px] font-medium text-slate-700"
+                className="block text-[11px] font-medium text-slate-700 dark:text-[#c7d6ce]"
               >
                 Fat (g)
               </label>
@@ -379,7 +379,7 @@ export function FoodSearchList({
           </div>
 
           {formError && (
-            <p role="alert" className="text-xs font-medium text-rose-600">
+            <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
               {formError}
             </p>
           )}
@@ -391,7 +391,7 @@ export function FoodSearchList({
                 resetCustomForm();
                 setIsCustomFormOpen(false);
               }}
-              className="rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors motion-reduce:transition-none hover:bg-slate-200/70"
+              className="rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors motion-reduce:transition-none hover:bg-slate-200/70 dark:text-[#c7d6ce] dark:hover:bg-white/10"
             >
               Cancel
             </button>
@@ -412,7 +412,7 @@ export function FoodSearchList({
               key={index}
               data-testid="food-search-skeleton"
               aria-hidden="true"
-              className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white px-3.5 py-3"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white px-3.5 py-3 dark:border-white/10 dark:bg-[#1c2b25]"
             >
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="animate-shimmer h-3.5 w-2/3 rounded-lg" />
@@ -425,7 +425,7 @@ export function FoodSearchList({
             </div>
           ))
         ) : items.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-200 bg-[#f6f7f5] px-4 py-8 text-center text-xs text-slate-500">
+          <p className="rounded-2xl border border-dashed border-slate-200 bg-[#f6f7f5] px-4 py-8 text-center text-xs text-slate-500 dark:border-white/15 dark:bg-[#1c2b25] dark:text-[#94a89e]">
             No matching foods found. Try another search or add a custom food.
           </p>
         ) : (
@@ -440,7 +440,7 @@ export function FoodSearchList({
                 className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                   isSelected
                     ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                    : 'border-slate-200/80 bg-white text-slate-900 hover:border-emerald-300 hover:bg-emerald-50/40'
+                    : 'border-slate-200/80 bg-white text-slate-900 hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-white/10 dark:bg-[#1c2b25] dark:text-[#eef5f0] dark:hover:border-emerald-500/40 dark:hover:bg-[#21332c]'
                 }`}
               >
                 <div className="min-w-0">
@@ -449,7 +449,7 @@ export function FoodSearchList({
                     {food.brand && (
                       <span
                         className={`truncate text-[11px] ${
-                          isSelected ? 'text-emerald-100' : 'text-slate-500'
+                          isSelected ? 'text-emerald-100' : 'text-slate-500 dark:text-[#94a89e]'
                         }`}
                       >
                         {food.brand}
@@ -459,7 +459,7 @@ export function FoodSearchList({
                       className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
                         isSelected
                           ? 'bg-white/20 text-white'
-                          : 'bg-slate-100 text-slate-600'
+                          : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-[#c7d6ce]'
                       }`}
                     >
                       {SOURCE_LABELS[food.source]}
@@ -470,7 +470,7 @@ export function FoodSearchList({
                   className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
                     isSelected
                       ? 'bg-white/15 text-white'
-                      : 'bg-[#f6f7f5] text-slate-700'
+                      : 'bg-[#f6f7f5] text-slate-700 dark:bg-[#16221d] dark:text-[#c7d6ce]'
                   }`}
                 >
                   {Math.round(food.per100g.calories)} kcal/100g
