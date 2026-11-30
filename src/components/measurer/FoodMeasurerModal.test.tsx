@@ -363,4 +363,48 @@ describe('FoodMeasurerModal', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(searchService.search).toHaveBeenCalledTimes(1);
   });
+
+  it('shows polished search loader status, 3 shimmer skeleton rows while loading, and empty-state portion prompt until a food is selected', async () => {
+    const repository = new InMemoryHealthRepository();
+    const pendingSearch = createDeferred<FoodSearchResult>();
+
+    const searchService: FoodSearchService = {
+      search: vi.fn().mockReturnValue(pendingSearch.promise),
+    };
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-05">
+        <FoodMeasurerModal
+          isOpen={true}
+          initialMeal="lunch"
+          onClose={vi.fn()}
+          searchService={searchService}
+          debounceMs={0}
+        />
+      </HealthProvider>,
+    );
+
+    // While loading: inline spinner, status text, and 3 shimmer skeleton rows
+    expect(screen.getByLabelText('Searching foods')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Searching nutrition databases\.\.\./i);
+    expect(screen.getAllByTestId('food-search-skeleton')).toHaveLength(3);
+
+    // Calm empty-state prompt before selecting a food
+    expect(
+      screen.getByText(/Select a food on the left to measure portions & macros/i),
+    ).toBeInTheDocument();
+
+    // Resolve search and select a food
+    await act(async () => {
+      pendingSearch.resolve({ items: [CHICKEN_BREAST], isOfflineFallback: false });
+    });
+
+    expect(await screen.findByRole('button', { name: /Chicken Breast/i })).toBeInTheDocument();
+    expect(screen.queryAllByTestId('food-search-skeleton')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: /Chicken Breast/i }));
+    expect(
+      screen.queryByText(/Select a food on the left to measure portions & macros/i),
+    ).not.toBeInTheDocument();
+  });
 });

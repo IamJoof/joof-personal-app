@@ -13,6 +13,7 @@ interface MacroConfig {
   pct: number;
   ringColor: string;
   trackColor: string;
+  accentText: string;
 }
 
 const RING_RADIUS = 28;
@@ -49,8 +50,9 @@ export function MacroRings({ consumed, targetCalories }: MacroRingsProps) {
       consumedGrams: consumed.protein,
       targetGrams: proteinTarget,
       pct: computeCompletionPct(consumed.protein, proteinTarget),
-      ringColor: '#10b981',
-      trackColor: '#e8f3ec',
+      ringColor: '#059669',
+      trackColor: '#d1fae5',
+      accentText: 'text-emerald-700',
     },
     {
       key: 'carbs',
@@ -58,8 +60,9 @@ export function MacroRings({ consumed, targetCalories }: MacroRingsProps) {
       consumedGrams: consumed.carbs,
       targetGrams: carbsTarget,
       pct: computeCompletionPct(consumed.carbs, carbsTarget),
-      ringColor: '#3b82f6',
-      trackColor: '#e7f2fa',
+      ringColor: '#d97706',
+      trackColor: '#fef3c7',
+      accentText: 'text-amber-700',
     },
     {
       key: 'fat',
@@ -67,19 +70,20 @@ export function MacroRings({ consumed, targetCalories }: MacroRingsProps) {
       consumedGrams: consumed.fat,
       targetGrams: fatTarget,
       pct: computeCompletionPct(consumed.fat, fatTarget),
-      ringColor: '#f59e0b',
-      trackColor: '#fdf0e6',
+      ringColor: '#0284c7',
+      trackColor: '#e0f2fe',
+      accentText: 'text-sky-700',
     },
   ];
 
   return (
     <section
       aria-label="Macronutrient Completion"
-      className="rounded-3xl border border-slate-200/70 bg-white p-4 shadow-sm space-y-3"
+      className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm"
     >
       <div>
-        <h2 className="text-sm font-semibold text-slate-900">Today&apos;s Macronutrients</h2>
-        <p className="text-xs text-slate-500">30% Protein · 40% Carbs · 30% Fat split</p>
+        <h2 className="text-base font-semibold text-slate-900">Today&apos;s Macronutrients</h2>
+        <p className="mt-0.5 text-xs text-slate-500">30% Protein · 40% Carbs · 30% Fat split</p>
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -91,7 +95,7 @@ export function MacroRings({ consumed, targetCalories }: MacroRingsProps) {
           return (
             <div
               key={macro.key}
-              className="flex flex-col items-center rounded-2xl bg-[#faf9f6] p-3 text-center"
+              className="flex flex-col items-center rounded-2xl border border-slate-200/60 bg-[#f6f7f5] p-3 text-center"
             >
               <div className="relative flex h-16 w-16 items-center justify-center">
                 <svg className="h-16 w-16 -rotate-90" viewBox="0 0 68 68" aria-hidden="true">
@@ -113,15 +117,16 @@ export function MacroRings({ consumed, targetCalories }: MacroRingsProps) {
                     strokeLinecap="round"
                     strokeDasharray={RING_CIRCUMFERENCE}
                     strokeDashoffset={strokeDashoffset}
+                    className="transition-all duration-300 motion-reduce:transition-none"
                   />
                 </svg>
-                <span className="absolute text-xs font-semibold text-slate-900">
+                <span className={`absolute text-xs font-bold tabular-nums ${macro.accentText}`}>
                   {macro.pct}%
                 </span>
               </div>
 
-              <p className="mt-2 text-xs font-semibold text-slate-900">{macro.label}</p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-2.5 text-xs font-semibold text-slate-900">{macro.label}</p>
+              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
                 {macro.consumedGrams}g / {macro.targetGrams}g
               </p>
             </div>

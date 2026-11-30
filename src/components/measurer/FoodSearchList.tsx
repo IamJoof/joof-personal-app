@@ -20,6 +20,8 @@ const SOURCE_LABELS: Record<FoodSource, string> = {
   custom: 'Custom',
 };
 
+const SKELETON_ROWS = [0, 1, 2] as const;
+
 function createCustomFoodId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `custom-${crypto.randomUUID()}`;
@@ -105,8 +107,11 @@ export function FoodSearchList({
     setIsCustomFormOpen(false);
   };
 
+  const customInputClass =
+    'mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
+
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col space-y-3">
       <div className="relative">
         <Search
           className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -119,25 +124,37 @@ export function FoodSearchList({
           onChange={(event) => onQueryChange(event.target.value)}
           aria-label="Search foods"
           placeholder="Search foods (e.g. chicken, oats, rice)..."
-          className="w-full rounded-2xl border border-slate-200 bg-[#faf9f6] py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+          className="w-full rounded-2xl border border-slate-200/90 bg-[#f6f7f5] py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
         />
         {isLoading && (
           <Loader2
-            className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-400"
+            className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin motion-reduce:animate-none text-emerald-600"
             aria-label="Searching foods"
           />
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-2">
-        {isOfflineFallback ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700">
-            <WifiOff className="h-3 w-3" aria-hidden="true" />
+      <div className="flex min-h-[28px] items-center justify-between gap-2">
+        {isLoading ? (
+          <span
+            role="status"
+            aria-live="polite"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"
+          >
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            Searching nutrition databases...
+          </span>
+        ) : isOfflineFallback ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
+            <WifiOff className="h-3 w-3 text-amber-600" aria-hidden="true" />
             Offline / Local results
           </span>
         ) : (
-          <span className="text-xs text-slate-500">
-            {isLoading ? 'Searching...' : `${items.length} result${items.length === 1 ? '' : 's'}`}
+          <span className="text-xs text-slate-500 tabular-nums">
+            {items.length} result{items.length === 1 ? '' : 's'}
           </span>
         )}
 
@@ -145,7 +162,7 @@ export function FoodSearchList({
           type="button"
           onClick={() => setIsCustomFormOpen((prev) => !prev)}
           aria-expanded={isCustomFormOpen}
-          className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-emerald-700 transition-colors motion-reduce:transition-none hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Add Custom Food
@@ -162,7 +179,7 @@ export function FoodSearchList({
           aria-label="Add custom food"
           onSubmit={handleCreateSubmit}
           noValidate
-          className="space-y-2.5 rounded-2xl border border-slate-200 bg-[#faf9f6] p-3"
+          className="space-y-3 rounded-2xl border border-slate-200/80 bg-[#f6f7f5] p-3.5"
         >
           <div>
             <label htmlFor="custom-food-name" className="block text-[11px] font-medium text-slate-700">
@@ -178,7 +195,7 @@ export function FoodSearchList({
                 if (formError) setFormError(null);
               }}
               placeholder="e.g. Homemade Protein Bar"
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-slate-400 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
           </div>
 
@@ -202,7 +219,7 @@ export function FoodSearchList({
                   setCustomCalories(event.target.value);
                   if (formError) setFormError(null);
                 }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-400 focus:outline-none"
+                className={customInputClass}
               />
             </div>
 
@@ -225,7 +242,7 @@ export function FoodSearchList({
                   setCustomProtein(event.target.value);
                   if (formError) setFormError(null);
                 }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-400 focus:outline-none"
+                className={customInputClass}
               />
             </div>
 
@@ -248,7 +265,7 @@ export function FoodSearchList({
                   setCustomCarbs(event.target.value);
                   if (formError) setFormError(null);
                 }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-400 focus:outline-none"
+                className={customInputClass}
               />
             </div>
 
@@ -271,7 +288,7 @@ export function FoodSearchList({
                   setCustomFat(event.target.value);
                   if (formError) setFormError(null);
                 }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-400 focus:outline-none"
+                className={customInputClass}
               />
             </div>
           </div>
@@ -289,13 +306,13 @@ export function FoodSearchList({
                 resetCustomForm();
                 setIsCustomFormOpen(false);
               }}
-              className="rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200/70"
+              className="rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors motion-reduce:transition-none hover:bg-slate-200/70"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+              className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors motion-reduce:transition-none hover:bg-emerald-700"
             >
               Save Custom Food
             </button>
@@ -303,9 +320,27 @@ export function FoodSearchList({
         </form>
       )}
 
-      <div className="max-h-48 space-y-1.5 overflow-y-auto pr-0.5">
-        {items.length === 0 && !isLoading ? (
-          <p className="rounded-2xl bg-[#faf9f6] px-3 py-5 text-center text-xs text-slate-500">
+      <div className="min-h-[13.5rem] max-h-56 space-y-2 overflow-y-auto pr-1 md:max-h-[22rem]">
+        {isLoading ? (
+          SKELETON_ROWS.map((index) => (
+            <div
+              key={index}
+              data-testid="food-search-skeleton"
+              aria-hidden="true"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white px-3.5 py-3"
+            >
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="animate-shimmer h-3.5 w-2/3 rounded-lg" />
+                <div className="flex items-center gap-2">
+                  <div className="animate-shimmer h-3 w-12 rounded-full" />
+                  <div className="animate-shimmer h-3 w-24 rounded-full" />
+                </div>
+              </div>
+              <div className="animate-shimmer h-6 w-20 shrink-0 rounded-full" />
+            </div>
+          ))
+        ) : items.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-200 bg-[#f6f7f5] px-4 py-8 text-center text-xs text-slate-500">
             No matching foods found. Try another search or add a custom food.
           </p>
         ) : (
@@ -317,10 +352,10 @@ export function FoodSearchList({
                 type="button"
                 onClick={() => onSelectFood(food)}
                 aria-pressed={isSelected}
-                className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors ${
+                className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                   isSelected
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-200/80 bg-[#faf9f6] text-slate-900 hover:border-slate-300 hover:bg-slate-100/70'
+                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                    : 'border-slate-200/80 bg-white text-slate-900 hover:border-emerald-300 hover:bg-emerald-50/40'
                 }`}
               >
                 <div className="min-w-0">
@@ -329,7 +364,7 @@ export function FoodSearchList({
                     {food.brand && (
                       <span
                         className={`truncate text-[11px] ${
-                          isSelected ? 'text-slate-300' : 'text-slate-500'
+                          isSelected ? 'text-emerald-100' : 'text-slate-500'
                         }`}
                       >
                         {food.brand}
@@ -338,8 +373,8 @@ export function FoodSearchList({
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
                         isSelected
-                          ? 'bg-white/15 text-slate-100'
-                          : 'bg-slate-200/80 text-slate-600'
+                          ? 'bg-white/20 text-white'
+                          : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       {SOURCE_LABELS[food.source]}
@@ -347,8 +382,10 @@ export function FoodSearchList({
                   </div>
                 </div>
                 <span
-                  className={`shrink-0 text-xs font-semibold ${
-                    isSelected ? 'text-slate-100' : 'text-slate-700'
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
+                    isSelected
+                      ? 'bg-white/15 text-white'
+                      : 'bg-[#f6f7f5] text-slate-700'
                   }`}
                 >
                   {Math.round(food.per100g.calories)} kcal/100g

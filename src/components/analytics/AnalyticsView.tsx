@@ -8,19 +8,19 @@ import { MacroRings } from './MacroRings';
 const BMI_CATEGORY_STYLES: Record<BmiCategory, { label: string; badgeClass: string }> = {
   underweight: {
     label: 'Underweight',
-    badgeClass: 'bg-pastel-sky text-sky-900',
+    badgeClass: 'border border-sky-200 bg-sky-50 text-sky-800',
   },
   normal: {
     label: 'Normal',
-    badgeClass: 'bg-pastel-sage text-emerald-900',
+    badgeClass: 'border border-emerald-200 bg-emerald-50 text-emerald-800',
   },
   overweight: {
     label: 'Overweight',
-    badgeClass: 'bg-pastel-peach text-amber-900',
+    badgeClass: 'border border-amber-200 bg-amber-50 text-amber-800',
   },
   obese: {
     label: 'Obese',
-    badgeClass: 'bg-pastel-rose text-rose-900',
+    badgeClass: 'border border-rose-200 bg-rose-50 text-rose-800',
   },
 };
 
@@ -32,70 +32,79 @@ export function AnalyticsView() {
   const categoryMeta = BMI_CATEGORY_STYLES[bmi.category];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <header className="px-1">
-        <h1 className="text-xl font-semibold text-slate-900">Analytics</h1>
-        <p className="text-xs text-slate-500">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Analytics</h1>
+        <p className="mt-0.5 text-sm text-slate-500">
           7-day trends, macro completion &amp; health trajectory
         </p>
       </header>
 
-      <IntakeChart logs={recentLogs} targetCalories={budget.targetCalories} />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <IntakeChart logs={recentLogs} targetCalories={budget.targetCalories} />
+        </div>
 
-      <MacroRings consumed={consumed} targetCalories={budget.targetCalories} />
+        <div className="space-y-5 lg:col-span-5">
+          <MacroRings consumed={consumed} targetCalories={budget.targetCalories} />
 
-      <section
-        aria-label="BMI and Health Trajectory"
-        className="rounded-3xl border border-slate-200/70 bg-white p-4 shadow-sm space-y-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-pastel-lavender text-slate-800">
-              <Activity className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                BMI &amp; Health Trajectory
-              </h2>
-              <p className="text-xs text-slate-500">WHO classification &amp; healthy range</p>
-            </div>
-          </div>
-
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${categoryMeta.badgeClass}`}
+          <section
+            aria-label="BMI and Health Trajectory"
+            className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm"
           >
-            {categoryMeta.label}
-          </span>
-        </div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+                  <Activity className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    BMI &amp; Health Trajectory
+                  </h2>
+                  <p className="text-xs text-slate-500">WHO classification &amp; healthy range</p>
+                </div>
+              </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-[#faf9f6] p-3">
-            <p className="text-[11px] font-medium text-slate-500">Current BMI</p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">{bmi.value}</p>
-          </div>
-
-          <div className="rounded-2xl bg-[#faf9f6] p-3">
-            <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
-              <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Effective Weight</span>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${categoryMeta.badgeClass}`}
+              >
+                {categoryMeta.label}
+              </span>
             </div>
-            <p className="mt-1 text-2xl font-bold text-slate-900">{effectiveWeightKg} kg</p>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-pastel-sage/60 px-3.5 py-2.5 text-xs text-slate-800">
-          <span className="font-medium">Healthy target weight bracket</span>
-          <span className="font-semibold">
-            {bmi.healthyMinKg}–{bmi.healthyMaxKg} kg
-          </span>
-        </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-slate-200/60 bg-[#f6f7f5] p-3.5">
+                <p className="text-[11px] font-medium text-slate-500">Current BMI</p>
+                <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{bmi.value}</p>
+              </div>
 
-        {bonusDeficitCalories > 0 && (
-          <p className="text-xs text-emerald-800">
-            Exercise bonus deficit today: <span className="font-semibold">{bonusDeficitCalories} kcal</span>
-          </p>
-        )}
-      </section>
+              <div className="rounded-2xl border border-slate-200/60 bg-[#f6f7f5] p-3.5">
+                <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                  <Scale className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <span>Effective Weight</span>
+                </div>
+                <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
+                  {effectiveWeightKg} kg
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950">
+              <span className="font-medium text-emerald-900">Healthy target weight bracket</span>
+              <span className="font-semibold tabular-nums">
+                {bmi.healthyMinKg}–{bmi.healthyMaxKg} kg
+              </span>
+            </div>
+
+            {bonusDeficitCalories > 0 && (
+              <p className="text-xs text-emerald-800 tabular-nums">
+                Exercise bonus deficit today:{' '}
+                <span className="font-semibold">{bonusDeficitCalories} kcal</span>
+              </p>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
