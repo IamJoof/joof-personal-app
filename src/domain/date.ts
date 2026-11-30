@@ -65,3 +65,110 @@ export function isWithinHistoryWindow(
 ): boolean {
   return dateKey >= getEarliestHistoryDateKey(todayDateKey);
 }
+
+export interface LocalTimeSnapshot {
+  timeText: string;
+  timeZoneAbbr: string;
+  locationLabel: string;
+  isoDateTime: string;
+}
+
+export function getUserTimeZone(): string | undefined {
+  try {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (typeof timeZone === 'string') {
+      const trimmed = timeZone.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }
+  } catch {
+    return undefined;
+  }
+
+  return undefined;
+}
+
+export function formatLocationLabel(timeZone?: string): string {
+  const trimmed = timeZone?.trim();
+  if (!trimmed) {
+    return 'Local Time';
+  }
+
+  if (trimmed === 'UTC' || trimmed === 'Etc/UTC') {
+    return 'UTC';
+  }
+
+  if (trimmed === 'GMT' || trimmed === 'Etc/GMT') {
+    return 'GMT';
+  }
+
+  if (/^Etc\/GMT[+-]\d+$/i.test(trimmed)) {
+    return 'Local Time';
+  }
+
+  const segments = trimmed.split('/').filter(Boolean);
+  const lastSegment = segments[segments.length - 1];
+  if (!lastSegment) {
+    return 'Local Time';
+  }
+
+  return lastSegment.replace(/_/g, ' ');
+}
+
+function formatTimeParts(
+  date: Date,
+  locale: string | undefined,
+  timeZone: string | undefined,
+): { timeText: string; timeZoneAbbr: string } {
+  const formatter = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+    ...(timeZone ? { timeZone } : {}),
+  });
+
+  const parts = formatter.formatToParts(date);
+  let timeZoneAbbr = '';
+  const timeFragments: string[] = [];
+
+  for (const part of parts) {
+    if (part.type === 'timeZoneName') {
+      timeZoneAbbr = part.value.trim();
+    } else {
+      timeFragments.push(part.value);
+    }
+  }
+
+  const timeText = timeFragments.join('').replace(/\s+/g, ' ').trim();
+  return { timeText, timeZoneAbbr };
+}
+
+export function formatLocalTimeSnapshot(
+  date: Date,
+  options?: { timeZone?: string; locale?: string },
+): LocalTimeSnapshot {
+  const isoDateTime = date.toISOString();
+  const locale = options?.locale;
+  const requestedTimeZone = options?.timeZone?.trim() || undefined;
+
+  if (requestedTimeZone) {
+    try {
+      const { timeText, timeZoneAbbr } = formatTimeParts(date, locale, requestedTimeZone);
+      return {
+        timeText,
+        timeZoneAbbr,
+        locationLabel: formatLocationLabel(requestedTimeZone),
+        isoDateTime,
+      };
+    } catch {
+      // Fall back to system local time when an invalid IANA timezone is provided.
+    }
+  }
+
+  const { timeText, timeZoneAbbr } = formatTimeParts(date, locale, undefined);
+  return {
+    timeText,
+    timeZoneAbbr,
+    locationLabel: 'Local Time',
+    isoDateTime,
+  };
+}

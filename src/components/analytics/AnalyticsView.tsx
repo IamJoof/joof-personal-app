@@ -74,10 +74,17 @@ export function AnalyticsView() {
     ? activeWeekMonday
     : weekOptions[weekOptions.length - 1]?.value;
 
+  const bmiMarkerPct = Math.max(
+    4,
+    Math.min(96, ((bmi.value - 15) / (35 - 15)) * 100),
+  );
+
   return (
     <div className="space-y-6">
       <header className="px-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Analytics</h1>
+        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#1a1d1a]">
+          Analytics
+        </h1>
         <p className="mt-0.5 text-sm text-slate-500">
           Weekly trends (Mon–Sun), 30-day history, macro completion &amp; health trajectory
         </p>
@@ -99,11 +106,11 @@ export function AnalyticsView() {
 
           <section
             aria-label="Body Mass Index (BMI) and Health Trajectory"
-            className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm"
+            className="space-y-4 rounded-3xl border border-emerald-200/60 bg-gradient-to-br from-[#f4fcf6] via-white to-[#eef7f2]/60 p-5 shadow-[0_8px_28px_-8px_rgba(26,29,26,0.08)]"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+                <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/20">
                   <Activity className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div>
@@ -123,17 +130,30 @@ export function AnalyticsView() {
               </span>
             </div>
 
+            <div className="relative pt-1" aria-hidden="true">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div className="w-[17.5%] bg-sky-400" />
+                <div className="w-[32.5%] bg-emerald-500" />
+                <div className="w-[25%] bg-amber-400" />
+                <div className="w-[25%] bg-rose-400" />
+              </div>
+              <div
+                className="absolute top-0 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-slate-900 shadow-md transition-all duration-300 motion-reduce:transition-none"
+                style={{ left: `${bmiMarkerPct}%` }}
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-slate-200/60 bg-[#f6f7f5] p-3.5">
+              <div className="rounded-2xl border border-emerald-200/60 bg-white/90 p-3.5 shadow-sm">
                 <p className="text-[11px] font-medium text-slate-500">
                   Current Body Mass Index (BMI)
                 </p>
                 <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{bmi.value}</p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200/60 bg-[#f6f7f5] p-3.5">
+              <div className="rounded-2xl border border-violet-200/60 bg-white/90 p-3.5 shadow-sm">
                 <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                  <Scale className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <Scale className="h-3.5 w-3.5 text-violet-500" aria-hidden="true" />
                   <span>Effective Weight</span>
                 </div>
                 <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
@@ -142,7 +162,7 @@ export function AnalyticsView() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-4 py-3 text-xs text-emerald-950">
               <span className="font-medium text-emerald-900">Healthy target weight bracket</span>
               <span className="font-semibold tabular-nums">
                 {bmi.healthyMinKg}–{bmi.healthyMaxKg} kg

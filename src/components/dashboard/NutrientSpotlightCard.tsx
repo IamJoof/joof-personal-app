@@ -1,3 +1,4 @@
+import { Award, Sparkles, Target } from 'lucide-react';
 import type { DailySpotlight } from '../../domain/nutrition';
 
 interface NutrientSpotlightCardProps {
@@ -13,43 +14,77 @@ export function NutrientSpotlightCard({ spotlight }: NutrientSpotlightCardProps)
       ? 'All daily macro targets met'
       : `Primary Focus: ${focusMacro.label}`;
 
+  const clampedPct = Math.max(0, Math.min(100, focusMacro.completionPct));
+
   return (
     <section
       aria-label="Daily Nutrient Spotlight"
       className="space-y-3"
     >
-      <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between">
-        <h2 className="text-base font-semibold tracking-tight text-[#1a1d1a]">
-          Daily Nutrient Spotlight
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500">{subtitle}</p>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <h2 className="text-base font-semibold tracking-tight text-[#1a1d1a]">
+            Daily Nutrient Spotlight
+          </h2>
+        </div>
+        <p className="inline-flex items-center self-start sm:self-auto rounded-full bg-emerald-50/90 px-3 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200/70">
+          {subtitle}
+        </p>
       </div>
 
-      <div className="rounded-2xl border border-slate-200/60 bg-white shadow-[0_6px_24px_-6px_rgba(26,29,26,0.06)]">
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y divide-slate-100 md:divide-y-0 md:divide-x">
+      <div className="overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-[#f2fbf5] via-white to-[#eef8f2]/70 shadow-[0_8px_28px_-8px_rgba(26,29,26,0.08)]">
+        <div className="grid grid-cols-1 md:grid-cols-2 divide-y divide-emerald-100/80 md:divide-y-0 md:divide-x">
           <div className="p-5 sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              {focusMacro.label}
-            </p>
-            <p className="mt-2 text-2xl sm:text-[26px] font-bold tracking-tight text-[#30861f] tabular-nums">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                {focusMacro.label}
+              </p>
+              <span
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/20"
+                aria-hidden="true"
+              >
+                <Target className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-2 text-2xl sm:text-[26px] font-bold tracking-tight text-[#257217] tabular-nums">
               {focusMacro.remainingGrams > 0
                 ? `${focusMacro.remainingGrams}g remaining`
                 : 'Target Met'}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            <div
+              aria-hidden="true"
+              className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-emerald-100/90"
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500 motion-reduce:transition-none"
+                style={{ width: `${clampedPct}%` }}
+              />
+            </div>
+            <p className="mt-2 text-xs text-slate-600 tabular-nums">
               Daily Target - {focusMacro.completionPct}% ({focusMacro.consumedGrams}g /{' '}
               {focusMacro.targetGrams}g)
             </p>
           </div>
 
-          <div className="p-5 sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Top Source Today
-            </p>
-            <p className="mt-2 truncate text-2xl sm:text-[26px] font-bold tracking-tight text-[#30861f]">
+          <div className="p-5 sm:p-6 bg-gradient-to-br from-white/60 to-amber-50/40">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Top Source Today
+              </p>
+              <span
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm shadow-orange-500/20"
+                aria-hidden="true"
+              >
+                <Award className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-2 truncate text-2xl sm:text-[26px] font-bold tracking-tight text-[#257217]">
               {topSource ? topSource.name : 'No meals logged yet'}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            <p className="mt-2 text-xs text-slate-600 tabular-nums">
               {topSource
                 ? `${topSource.calories} kcal · ${topSource.protein}g protein`
                 : 'Add a food below to track your top contributor'}

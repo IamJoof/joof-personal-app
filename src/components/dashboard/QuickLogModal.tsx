@@ -1,5 +1,5 @@
-import { X } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Droplets, Dumbbell, Scale, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 export type QuickLogKind = 'water' | 'weight' | 'exercise';
 
@@ -21,6 +21,8 @@ const MODAL_CONFIG: Record<
     min: number;
     max: number;
     allowZero: boolean;
+    icon: ReactNode;
+    badgeClass: string;
   }
 > = {
   water: {
@@ -31,6 +33,8 @@ const MODAL_CONFIG: Record<
     min: 0,
     max: 50000,
     allowZero: true,
+    icon: <Droplets className="w-5 h-5" aria-hidden="true" />,
+    badgeClass: 'bg-gradient-to-br from-sky-400 to-cyan-500 text-white shadow-sm shadow-sky-500/20',
   },
   weight: {
     title: 'Log Scale Weight',
@@ -40,6 +44,9 @@ const MODAL_CONFIG: Record<
     min: 0.1,
     max: 500,
     allowZero: false,
+    icon: <Scale className="w-5 h-5" aria-hidden="true" />,
+    badgeClass:
+      'bg-gradient-to-br from-violet-400 to-purple-500 text-white shadow-sm shadow-violet-500/20',
   },
   exercise: {
     title: 'Log Burned Exercise',
@@ -49,6 +56,9 @@ const MODAL_CONFIG: Record<
     min: 0,
     max: 20000,
     allowZero: true,
+    icon: <Dumbbell className="w-5 h-5" aria-hidden="true" />,
+    badgeClass:
+      'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/20',
   },
 };
 
@@ -106,17 +116,24 @@ export function QuickLogModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-log-modal-title"
-        className="w-full max-w-sm rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xl"
+        className="w-full max-w-sm rounded-3xl border border-emerald-200/70 bg-white p-5 sm:p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2
-              id="quick-log-modal-title"
-              className="text-base font-semibold tracking-tight text-slate-900"
+          <div className="flex items-center gap-3">
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${config.badgeClass}`}
             >
-              {config.title}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 tabular-nums">{selectedDate}</p>
+              {config.icon}
+            </span>
+            <div>
+              <h2
+                id="quick-log-modal-title"
+                className="text-base font-semibold tracking-tight text-slate-900"
+              >
+                {config.title}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">{selectedDate}</p>
+            </div>
           </div>
           <button
             type="button"
@@ -172,7 +189,7 @@ export function QuickLogModal({
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+              className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 hover:from-emerald-600 hover:to-teal-700 transition-all motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
             >
               Save
             </button>

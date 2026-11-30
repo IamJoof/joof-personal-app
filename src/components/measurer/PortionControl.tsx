@@ -180,30 +180,30 @@ export function PortionControl({
         </div>
       )}
 
-      <div className="grid grid-cols-4 gap-2 rounded-2xl border border-slate-200/70 bg-white p-3 text-center shadow-sm md:grid-cols-2">
-        <div>
-          <p className="text-[11px] font-medium text-slate-500">Calories</p>
+      <div className="grid grid-cols-4 gap-2 md:grid-cols-2">
+        <div className="rounded-2xl border border-amber-200/70 bg-gradient-to-b from-amber-50/75 to-white p-2.5 text-center shadow-sm">
+          <p className="text-[11px] font-medium text-amber-800">Calories</p>
           <p className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums">
             {scaled.calories} kcal
           </p>
         </div>
-        <div>
-          <p className="text-[11px] font-medium text-slate-500">Protein</p>
+        <div className="rounded-2xl border border-emerald-200/70 bg-gradient-to-b from-emerald-50/75 to-white p-2.5 text-center shadow-sm">
+          <p className="text-[11px] font-medium text-emerald-800">Protein</p>
           <p className="mt-0.5 text-sm font-bold text-emerald-700 tabular-nums">
             {scaled.protein}g
           </p>
         </div>
-        <div>
-          <p className="text-[11px] font-medium text-slate-500">Carbs</p>
+        <div className="rounded-2xl border border-orange-200/70 bg-gradient-to-b from-orange-50/70 to-white p-2.5 text-center shadow-sm">
+          <p className="text-[11px] font-medium text-orange-800">Carbs</p>
           <p className="mt-0.5 text-sm font-bold text-amber-700 tabular-nums">{scaled.carbs}g</p>
         </div>
-        <div>
-          <p className="text-[11px] font-medium text-slate-500">Fat</p>
+        <div className="rounded-2xl border border-sky-200/70 bg-gradient-to-b from-sky-50/75 to-white p-2.5 text-center shadow-sm">
+          <p className="text-[11px] font-medium text-sky-800">Fat</p>
           <p className="mt-0.5 text-sm font-bold text-sky-700 tabular-nums">{scaled.fat}g</p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-2.5 text-xs">
+      <div className="flex items-center justify-between rounded-xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 to-teal-50/70 px-3.5 py-2.5 text-xs">
         <span className="font-medium text-emerald-900">Remaining after meal</span>
         <span className="font-semibold text-emerald-950 tabular-nums">
           {remainingAfterMeal} kcal

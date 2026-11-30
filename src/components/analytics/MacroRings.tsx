@@ -14,6 +14,7 @@ interface MacroConfig {
   ringColor: string;
   trackColor: string;
   accentText: string;
+  cardClass: string;
 }
 
 const RING_RADIUS = 28;
@@ -50,9 +51,10 @@ export function MacroRings({ consumed, targetCalories }: MacroRingsProps) {
       consumedGrams: consumed.protein,
       targetGrams: proteinTarget,
       pct: computeCompletionPct(consumed.protein, proteinTarget),
-      ringColor: '#059669',
+      ringColor: '#10b981',
       trackColor: '#d1fae5',
       accentText: 'text-emerald-700',
+      cardClass: 'border-emerald-200/70 bg-gradient-to-b from-emerald-50/60 to-white',
     },
     {
       key: 'carbs',
@@ -60,9 +62,10 @@ export function MacroRings({ consumed, targetCalories }: MacroRingsProps) {
       consumedGrams: consumed.carbs,
       targetGrams: carbsTarget,
       pct: computeCompletionPct(consumed.carbs, carbsTarget),
-      ringColor: '#d97706',
+      ringColor: '#f59e0b',
       trackColor: '#fef3c7',
       accentText: 'text-amber-700',
+      cardClass: 'border-amber-200/70 bg-gradient-to-b from-amber-50/60 to-white',
     },
     {
       key: 'fat',
@@ -70,16 +73,17 @@ export function MacroRings({ consumed, targetCalories }: MacroRingsProps) {
       consumedGrams: consumed.fat,
       targetGrams: fatTarget,
       pct: computeCompletionPct(consumed.fat, fatTarget),
-      ringColor: '#0284c7',
+      ringColor: '#0ea5e9',
       trackColor: '#e0f2fe',
       accentText: 'text-sky-700',
+      cardClass: 'border-sky-200/70 bg-gradient-to-b from-sky-50/60 to-white',
     },
   ];
 
   return (
     <section
       aria-label="Macronutrient Completion"
-      className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm"
+      className="space-y-4 rounded-3xl border border-emerald-200/60 bg-white/95 p-5 shadow-[0_8px_28px_-8px_rgba(26,29,26,0.08)]"
     >
       <div>
         <h2 className="text-base font-semibold text-slate-900">Today&apos;s Macronutrients</h2>
@@ -95,7 +99,7 @@ export function MacroRings({ consumed, targetCalories }: MacroRingsProps) {
           return (
             <div
               key={macro.key}
-              className="flex flex-col items-center rounded-2xl border border-slate-200/60 bg-[#f6f7f5] p-3 text-center"
+              className={`flex flex-col items-center rounded-2xl border p-3 text-center shadow-sm ${macro.cardClass}`}
             >
               <div className="relative flex h-16 w-16 items-center justify-center">
                 <svg className="h-16 w-16 -rotate-90" viewBox="0 0 68 68" aria-hidden="true">

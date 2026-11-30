@@ -104,7 +104,7 @@ export function EditMealItemModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-meal-item-title"
-        className="w-full max-w-sm rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xl space-y-4"
+        className="w-full max-w-sm rounded-3xl border border-emerald-200/70 bg-white p-5 sm:p-6 shadow-2xl space-y-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
