@@ -29,7 +29,7 @@ export function MetricTile({
   onClick,
 }: MetricTileProps) {
   const baseClass =
-    'flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 text-left shadow-sm transition-all motion-reduce:transition-none';
+    'flex flex-col justify-between rounded-2xl border border-slate-200/60 bg-white p-4 sm:p-5 text-left shadow-[0_6px_24px_-6px_rgba(26,29,26,0.06)] transition-all motion-reduce:transition-none';
 
   const content = (
     <>
@@ -46,7 +46,7 @@ export function MetricTile({
       </div>
 
       <div className="mt-3">
-        <div className="text-lg sm:text-xl font-bold leading-snug tracking-tight text-slate-900 tabular-nums">
+        <div className="text-lg sm:text-xl font-bold leading-snug tracking-tight text-[#1a1d1a] tabular-nums">
           {value}
         </div>
         {subtitle && <div className="mt-1.5 text-xs text-slate-500 tabular-nums">{subtitle}</div>}

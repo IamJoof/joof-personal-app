@@ -141,8 +141,9 @@ describe('Dashboard and AppShell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
 
+    const mealsSection = screen.getByRole('region', { name: 'Meals' });
     expect(screen.getByText('2026-01-01')).toBeInTheDocument();
-    expect(screen.getByText('Oatmeal')).toBeInTheDocument();
+    expect(within(mealsSection).getByText('Oatmeal')).toBeInTheDocument();
     expect(screen.getByText(`500 / ${DEFAULT_USER_PROFILE.waterTargetMl} ml`)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add 250ml water' }));
@@ -169,15 +170,16 @@ describe('Dashboard and AppShell', () => {
       </HealthProvider>,
     );
 
-    expect(screen.getByText('Chicken Breast')).toBeInTheDocument();
+    const mealsSection = screen.getByRole('region', { name: 'Meals' });
+    expect(within(mealsSection).getByText('Chicken Breast')).toBeInTheDocument();
     expect(screen.getByText('Remaining: 1670 kcal')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Chicken Breast' }));
 
     // Item should remain until confirmed; Cancel dismisses confirmation without deleting
-    expect(screen.getByText('Chicken Breast')).toBeInTheDocument();
+    expect(within(mealsSection).getByText('Chicken Breast')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel remove Chicken Breast' }));
-    expect(screen.getByText('Chicken Breast')).toBeInTheDocument();
+    expect(within(mealsSection).getByText('Chicken Breast')).toBeInTheDocument();
 
     // Confirming deletion removes the item and updates remaining calories
     fireEvent.click(screen.getByRole('button', { name: 'Remove Chicken Breast' }));
@@ -277,5 +279,44 @@ describe('Dashboard and AppShell', () => {
     expect(screen.getByText('100g · 165 kcal')).toBeInTheDocument();
     expect(screen.getByText('Remaining: 1835 kcal')).toBeInTheDocument();
     expect(repository.getDailyLog('2026-01-02').meals.lunch[0].grams).toBe(100);
+  });
+
+  it('renders Daily Nutrient Spotlight empty state and updates dynamically when meals are logged', () => {
+    const loggedDay = createEmptyDailyLog('2026-01-01');
+    loggedDay.meals.lunch.push(
+      createLoggedFood({
+        id: 'logged-salmon',
+        name: 'Grilled Salmon Bowl',
+        grams: 200,
+        nutrition: { calories: 540, protein: 50, carbs: 10, fat: 22 },
+      }),
+    );
+
+    const repository = new InMemoryHealthRepository({
+      initialProfile: { ...DEFAULT_USER_PROFILE, customTargetCalories: 2000 },
+      initialLogs: { '2026-01-01': loggedDay },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    const spotlight = screen.getByRole('region', { name: 'Daily Nutrient Spotlight' });
+    expect(within(spotlight).getByText('Daily Nutrient Spotlight')).toBeInTheDocument();
+    expect(
+      within(spotlight).getByText('Log your first meal to unlock daily nutrition insights'),
+    ).toBeInTheDocument();
+    expect(within(spotlight).getByText('No meals logged yet')).toBeInTheDocument();
+
+    // Navigate to the day with a logged meal -> spotlight updates with lowest-% macro focus & top source
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
+
+    expect(within(spotlight).getByText('Primary Focus: Carbs')).toBeInTheDocument();
+    expect(within(spotlight).getByText('190g remaining')).toBeInTheDocument();
+    expect(within(spotlight).getByText('Daily Target - 5% (10g / 200g)')).toBeInTheDocument();
+    expect(within(spotlight).getByText('Grilled Salmon Bowl')).toBeInTheDocument();
+    expect(within(spotlight).getByText('540 kcal · 50g protein')).toBeInTheDocument();
   });
 });

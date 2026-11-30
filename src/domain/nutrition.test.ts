@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { LoggedFoodItem, NutritionTotals } from '../types/food';
 import type { DailyMeals } from '../types/health';
 import {
+  calculateMacroTargets,
   clampNonNegative,
+  computeDailySpotlight,
   rescaleLoggedFoodByGrams,
   scaleNutritionByGrams,
   sumDailyNutrition,
@@ -184,5 +186,125 @@ describe('rescaleLoggedFoodByGrams', () => {
 
     const zeroGramItem: LoggedFoodItem = { ...chicken200g, grams: 0 };
     expect(rescaleLoggedFoodByGrams(zeroGramItem, 100)).toBe(zeroGramItem);
+  });
+});
+
+describe('calculateMacroTargets', () => {
+  it('computes 30/40/30 rounded gram targets for positive calorie targets', () => {
+    expect(calculateMacroTargets(2000)).toEqual({
+      protein: 150,
+      carbs: 200,
+      fat: 67,
+    });
+  });
+
+  it('returns zeroed targets for zero, negative, or non-finite calorie targets', () => {
+    const zero = { protein: 0, carbs: 0, fat: 0 };
+    expect(calculateMacroTargets(0)).toEqual(zero);
+    expect(calculateMacroTargets(-500)).toEqual(zero);
+    expect(calculateMacroTargets(Number.NaN)).toEqual(zero);
+    expect(calculateMacroTargets(Number.POSITIVE_INFINITY)).toEqual(zero);
+  });
+});
+
+describe('computeDailySpotlight', () => {
+  const emptyMeals: DailyMeals = {
+    breakfast: [],
+    lunch: [],
+    dinner: [],
+    snacks: [],
+  };
+
+  it('returns empty-day spotlight defaulting to Protein focus with null topSource', () => {
+    const consumed: NutritionTotals = { calories: 0, protein: 0, carbs: 0, fat: 0 };
+    expect(computeDailySpotlight(emptyMeals, consumed, 2000)).toEqual({
+      hasEntries: false,
+      focusMacro: {
+        label: 'Protein',
+        remainingGrams: 150,
+        completionPct: 0,
+        targetGrams: 150,
+        consumedGrams: 0,
+      },
+      topSource: null,
+    });
+  });
+
+  it('picks the macro with the lowest completion percentage and highest-calorie top source across all meals', () => {
+    const meals: DailyMeals = {
+      breakfast: [
+        {
+          ...makeLoggedItem('b1', { calories: 320, protein: 25, carbs: 10, fat: 18 }),
+          name: 'Eggs & Avocado',
+        },
+      ],
+      lunch: [
+        {
+          ...makeLoggedItem('l1', { calories: 540, protein: 50, carbs: 12, fat: 22 }),
+          name: 'Grilled Salmon Bowl',
+        },
+      ],
+      dinner: [],
+      snacks: [
+        {
+          ...makeLoggedItem('s1', { calories: 180, protein: 15, carbs: 8, fat: 7 }),
+          name: 'Greek Yogurt',
+        },
+      ],
+    };
+
+    const consumed = sumDailyNutrition(meals);
+    // Targets for 2000 kcal: Protein 150g (90/150 = 60%), Carbs 200g (30/200 = 15%), Fat 67g (47/67 = 70%)
+    expect(computeDailySpotlight(meals, consumed, 2000)).toEqual({
+      hasEntries: true,
+      focusMacro: {
+        label: 'Carbs',
+        remainingGrams: 170,
+        completionPct: 15,
+        targetGrams: 200,
+        consumedGrams: 30,
+      },
+      topSource: {
+        name: 'Grilled Salmon Bowl',
+        calories: 540,
+        protein: 50,
+      },
+    });
+  });
+
+  it('reports 0 remaining and 100% completion when all macro targets are met', () => {
+    const meals: DailyMeals = {
+      breakfast: [
+        {
+          ...makeLoggedItem('b1', { calories: 900, protein: 90, carbs: 110, fat: 35 }),
+          name: 'Power Breakfast',
+        },
+      ],
+      lunch: [
+        {
+          ...makeLoggedItem('l1', { calories: 1200, protein: 80, carbs: 120, fat: 40 }),
+          name: 'Hearty Pasta',
+        },
+      ],
+      dinner: [],
+      snacks: [],
+    };
+
+    const consumed = sumDailyNutrition(meals);
+    expect(computeDailySpotlight(meals, consumed, 2000)).toEqual({
+      hasEntries: true,
+      focusMacro: {
+        label: 'Protein',
+        remainingGrams: 0,
+        completionPct: 100,
+        targetGrams: 150,
+        consumedGrams: 170,
+      },
+      topSource: {
+        name: 'Hearty Pasta',
+        calories: 1200,
+        protein: 80,
+      },
+    });
   });
 });

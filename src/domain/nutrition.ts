@@ -96,3 +96,104 @@ export function rescaleLoggedFoodByGrams(
     nutrition: scaleNutritionByGrams(per100g, newGrams),
   };
 }
+
+export interface MacroTargets {
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+export function calculateMacroTargets(targetCalories: number): MacroTargets {
+  if (!Number.isFinite(targetCalories) || targetCalories <= 0) {
+    return { protein: 0, carbs: 0, fat: 0 };
+  }
+
+  return {
+    protein: Math.round((targetCalories * 0.3) / 4),
+    carbs: Math.round((targetCalories * 0.4) / 4),
+    fat: Math.round((targetCalories * 0.3) / 9),
+  };
+}
+
+export interface DailySpotlight {
+  hasEntries: boolean;
+  focusMacro: {
+    label: 'Protein' | 'Carbs' | 'Fat';
+    remainingGrams: number;
+    completionPct: number;
+    targetGrams: number;
+    consumedGrams: number;
+  };
+  topSource: { name: string; calories: number; protein: number } | null;
+}
+
+export function computeDailySpotlight(
+  meals: DailyMeals,
+  consumed: NutritionTotals,
+  targetCalories: number,
+): DailySpotlight {
+  const targets = calculateMacroTargets(targetCalories);
+  const allItems: LoggedFoodItem[] = [
+    ...meals.breakfast,
+    ...meals.lunch,
+    ...meals.dinner,
+    ...meals.snacks,
+  ];
+  const hasEntries = allItems.length > 0;
+
+  const macroSpecs: Array<{
+    label: 'Protein' | 'Carbs' | 'Fat';
+    consumed: number;
+    target: number;
+  }> = [
+    { label: 'Protein', consumed: clampNonNegative(consumed.protein), target: targets.protein },
+    { label: 'Carbs', consumed: clampNonNegative(consumed.carbs), target: targets.carbs },
+    { label: 'Fat', consumed: clampNonNegative(consumed.fat), target: targets.fat },
+  ];
+
+  const macroCandidates = macroSpecs.map((spec) => {
+    const consumedGrams = Math.round(spec.consumed);
+    const remainingGrams = Math.max(0, Math.round(spec.target - spec.consumed));
+    const completionPct =
+      spec.target > 0 ? Math.min(100, Math.round((spec.consumed / spec.target) * 100)) : 0;
+
+    return {
+      label: spec.label,
+      remainingGrams,
+      completionPct,
+      targetGrams: spec.target,
+      consumedGrams,
+    };
+  });
+
+  let focusMacro = macroCandidates[0];
+  for (let i = 1; i < macroCandidates.length; i += 1) {
+    if (macroCandidates[i].completionPct < focusMacro.completionPct) {
+      focusMacro = macroCandidates[i];
+    }
+  }
+
+  let topItem: LoggedFoodItem | null = null;
+  let maxCalories = -1;
+  for (const item of allItems) {
+    const calories = clampNonNegative(item.nutrition.calories);
+    if (calories > maxCalories) {
+      maxCalories = calories;
+      topItem = item;
+    }
+  }
+
+  const topSource = topItem
+    ? {
+        name: topItem.name,
+        calories: Math.round(clampNonNegative(topItem.nutrition.calories)),
+        protein: round1(clampNonNegative(topItem.nutrition.protein)),
+      }
+    : null;
+
+  return {
+    hasEntries,
+    focusMacro,
+    topSource,
+  };
+}

@@ -7,13 +7,15 @@ import {
   Pencil,
   Scale,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { getTodayDateKey, parseLocalDateKey, shiftDateKey } from '../../domain/date';
+import { computeDailySpotlight } from '../../domain/nutrition';
 import { useHealth } from '../../state/HealthContext';
 import { useDailySummary } from '../../state/useDailySummary';
 import type { MealType } from '../../types/health';
 import { MealSection } from './MealSection';
 import { MetricTile } from './MetricTile';
+import { NutrientSpotlightCard } from './NutrientSpotlightCard';
 import { QuickLogModal, type QuickLogKind } from './QuickLogModal';
 
 const MEAL_ORDER: MealType[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
@@ -50,6 +52,15 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
     removeMealItem,
   } = useHealth();
   const summary = useDailySummary();
+  const spotlight = useMemo(
+    () =>
+      computeDailySpotlight(
+        dailyLog.meals,
+        summary.consumed,
+        summary.budget.targetCalories,
+      ),
+    [dailyLog.meals, summary.consumed, summary.budget.targetCalories],
+  );
   const [activeModal, setActiveModal] = useState<QuickLogKind | null>(null);
 
   const isAtEarliestHistory = selectedDate <= earliestHistoryDate;
@@ -76,7 +87,7 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1a1d1a]">
             Daily Overview
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
@@ -84,19 +95,19 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
           </p>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-2.5 py-2 shadow-sm">
+        <div className="flex items-center justify-between sm:justify-center gap-2 rounded-2xl border border-slate-200/60 bg-white px-2.5 py-2 shadow-[0_6px_24px_-6px_rgba(26,29,26,0.06)]">
           <button
             type="button"
             aria-label="Previous day"
             disabled={isAtEarliestHistory}
             onClick={() => setSelectedDate(shiftDateKey(selectedDate, -1))}
-            className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-[#1a1d1a] transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
           <div className="min-w-[128px] text-center px-1">
-            <p className="text-sm font-semibold text-slate-900">
+            <p className="text-sm font-semibold text-[#1a1d1a]">
               {formatDateLabel(selectedDate)}
             </p>
             <p className="text-[11px] text-slate-400 tabular-nums">{selectedDate}</p>
@@ -106,7 +117,7 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
             type="button"
             aria-label="Next day"
             onClick={() => setSelectedDate(shiftDateKey(selectedDate, 1))}
-            className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-[#1a1d1a] transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <ChevronRight className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -189,6 +200,8 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
           onClick={() => setActiveModal('exercise')}
         />
       </section>
+
+      <NutrientSpotlightCard spotlight={spotlight} />
 
       <section aria-label="Meals" className="space-y-3">
         <div className="flex items-center justify-between">

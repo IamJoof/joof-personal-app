@@ -17,7 +17,7 @@ export function AppShell({
   const { storageWarning, clearStorageWarning } = useHealth();
 
   return (
-    <div className="min-h-screen bg-[#f6f7f5] text-slate-900 lg:pl-64">
+    <div className="min-h-screen bg-[#eff3ef] text-[#1a1d1a] lg:pl-64">
       <div className="max-w-6xl mx-auto min-h-screen px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-28 lg:pb-10">
         {storageWarning && (
           <div
