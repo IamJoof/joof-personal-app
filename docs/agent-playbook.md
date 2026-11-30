@@ -65,6 +65,16 @@ Implementer Subagent (TDD) -> Dedicated Verifier Subagent -> Playbook & Review B
   - Handling jsdom's missing `ResizeObserver` gracefully inside `IntakeChart` kept Recharts rendering cleanly in both tests and browsers.
 - **Whole-Branch Checker Verification:**
   - Verified **72/72 tests passing** across 11 suites, clean TypeScript + Vite build, valid PWA manifest & icon in `dist/`, all 5 `Review Focus` edge-case classes pinned by tests, zero `refreshKey` hacks, zero `toISOString().split('T')[0]` bugs, and **zero AI attribution across all commits**.
-- **Overall Key Takeaway for Future AI-Agent Projects:**
-  - Separating **Implementer Subagents (TDD)** from an independent **Dedicated Checker / Verifier Subagent**, gated by **Human Final Review at small milestones**, produced a clean, well-documented codebase where every architectural decision and edge case stayed transparent and easy to review.
+### Security & API-Abuse Hardening Pass (Dedicated `security-auditor` Subagent)
+- **Role added:** Created a dedicated read-only `security-auditor` subagent focused on outbound/inbound API abuse, rate-limit hygiene, untrusted data validation, browser/deployment headers, secrets, and `npm audit`.
+- **Findings caught & resolved (5/5 `RESOLVED`, re-verified `PASS`):**
+  1. Added CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy` in `render.yaml`.
+  2. Added outbound API-abuse controls (`>= 2` char min query, `80` char cap, 5-min bounded FIFO cache, per-provider 5-min HTTP `429` cooldown, `350ms` debounce, and decoupled `customFoods` from external re-fetches).
+  3. Hardened `localStorageHealthRepository.ts` with element-level shape guards, enum allowlists, and sign/range bounds.
+  4. Added defensive `unknown` JSON parsing & `asTrimmedString` guards in `usdaProvider.ts` and `openFoodFactsProvider.ts`.
+  5. Added upper numeric bounds and `maxLength` caps across UI forms (`QuickLogModal`, `ProfileSettings`, `FoodSearchList`, `FoodMeasurerModal`).
+- **Verification:** `npm test` **85/85 passed** across 11 suites; `npm run build` clean; `npm audit --omit=dev` **0 production vulnerabilities**; zero AI commit attribution.
+
+### Overall Key Takeaway for Future AI-Agent Projects
+- Separating **Implementer Subagents (TDD)**, a **Dedicated Checker / Verifier Subagent**, and a **Dedicated Security & API-Abuse Auditor**, all gated by **Human Final Review**, keeps code clean, auditable, and strictly under your control.
 
