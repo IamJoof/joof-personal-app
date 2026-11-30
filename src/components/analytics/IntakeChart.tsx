@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -15,6 +16,10 @@ import type { DailyLog } from '../../types/health';
 export interface IntakeChartProps {
   logs: DailyLog[];
   targetCalories: number;
+  onPreviousWeek?: () => void;
+  onNextWeek?: () => void;
+  canGoPreviousWeek?: boolean;
+  canGoNextWeek?: boolean;
 }
 
 interface ChartPoint {
@@ -31,7 +36,14 @@ function formatDayLabel(dateKey: string): string {
   });
 }
 
-export function IntakeChart({ logs, targetCalories }: IntakeChartProps) {
+export function IntakeChart({
+  logs,
+  targetCalories,
+  onPreviousWeek,
+  onNextWeek,
+  canGoPreviousWeek = true,
+  canGoNextWeek = true,
+}: IntakeChartProps) {
   const data: ChartPoint[] = logs.map((log) => ({
     dateKey: log.dateKey,
     label: formatDayLabel(log.dateKey),
@@ -86,23 +98,51 @@ export function IntakeChart({ logs, targetCalories }: IntakeChartProps) {
 
   return (
     <section
-      aria-label="7-Day Calorie Intake"
+      aria-label="Weekly Calorie Intake"
       className="flex h-full flex-col justify-between space-y-5 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">7-Day Calorie Intake</h2>
+          <h2 className="text-base font-semibold text-slate-900">
+            Weekly Calorie Intake (Mon–Sun)
+          </h2>
           <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
-            Daily intake vs. {targetCalories} kcal target
+            Daily intake vs. {targetCalories} kcal target · 30-day history
           </p>
         </div>
-        <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-2 text-right">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
-            7-Day Avg
-          </p>
-          <p className="mt-0.5 text-sm font-bold text-emerald-950 tabular-nums">
-            {averageCalories} kcal
-          </p>
+
+        <div className="flex items-center gap-2">
+          {(onPreviousWeek || onNextWeek) && (
+            <div className="flex items-center gap-1 rounded-2xl border border-slate-200/80 bg-[#f6f7f5] p-1">
+              <button
+                type="button"
+                aria-label="Previous week"
+                disabled={!canGoPreviousWeek}
+                onClick={onPreviousWeek}
+                className="rounded-xl p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next week"
+                disabled={!canGoNextWeek}
+                onClick={onNextWeek}
+                className="rounded-xl p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-2 text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+              Weekly Avg
+            </p>
+            <p className="mt-0.5 text-sm font-bold text-emerald-950 tabular-nums">
+              {averageCalories} kcal
+            </p>
+          </div>
         </div>
       </div>
 
@@ -117,7 +157,7 @@ export function IntakeChart({ logs, targetCalories }: IntakeChartProps) {
       </div>
 
       <ul
-        aria-label="7-day calorie breakdown"
+        aria-label="Weekly calorie breakdown"
         className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 text-center sm:grid-cols-4 md:grid-cols-7"
       >
         {data.map((point) => (

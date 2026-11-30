@@ -1,7 +1,11 @@
 import {
   formatLocalDateKey,
+  getEarliestHistoryDateKey,
   getRecentDateKeys,
   getTodayDateKey,
+  getWeekDateKeys,
+  HISTORY_RETENTION_DAYS,
+  isWithinHistoryWindow,
   parseLocalDateKey,
   shiftDateKey,
 } from './date';
@@ -63,6 +67,61 @@ describe('date domain utilities', () => {
       expect(getRecentDateKeys('2026-01-03', -5)).toEqual([]);
       expect(getRecentDateKeys('2026-01-03', Number.NaN)).toEqual([]);
       expect(getRecentDateKeys('2026-01-03', Number.POSITIVE_INFINITY)).toEqual([]);
+    });
+  });
+
+  describe('getWeekDateKeys', () => {
+    it('returns Monday through Sunday when reference date is a Monday (including month rollover)', () => {
+      expect(getWeekDateKeys('2026-11-30')).toEqual([
+        '2026-11-30',
+        '2026-12-01',
+        '2026-12-02',
+        '2026-12-03',
+        '2026-12-04',
+        '2026-12-05',
+        '2026-12-06',
+      ]);
+    });
+
+    it('returns Monday through Sunday when reference date is mid-week Wednesday (including year rollover)', () => {
+      expect(getWeekDateKeys('2025-12-31')).toEqual([
+        '2025-12-29',
+        '2025-12-30',
+        '2025-12-31',
+        '2026-01-01',
+        '2026-01-02',
+        '2026-01-03',
+        '2026-01-04',
+      ]);
+    });
+
+    it('returns Monday through Sunday ending on the reference date when it is a Sunday', () => {
+      expect(getWeekDateKeys('2026-11-29')).toEqual([
+        '2026-11-23',
+        '2026-11-24',
+        '2026-11-25',
+        '2026-11-26',
+        '2026-11-27',
+        '2026-11-28',
+        '2026-11-29',
+      ]);
+    });
+  });
+
+  describe('history retention window', () => {
+    it('defines HISTORY_RETENTION_DAYS as 30', () => {
+      expect(HISTORY_RETENTION_DAYS).toBe(30);
+    });
+
+    it('returns the earliest date key for a 30-day inclusive window', () => {
+      expect(getEarliestHistoryDateKey('2026-11-30')).toBe('2026-11-01');
+      expect(getEarliestHistoryDateKey('2026-01-15')).toBe('2025-12-17');
+    });
+
+    it('checks whether a date key falls within the 30-day history window', () => {
+      expect(isWithinHistoryWindow('2026-11-30', '2026-11-30')).toBe(true);
+      expect(isWithinHistoryWindow('2026-11-01', '2026-11-30')).toBe(true);
+      expect(isWithinHistoryWindow('2026-10-31', '2026-11-30')).toBe(false);
     });
   });
 });

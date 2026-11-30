@@ -348,6 +348,48 @@ describe('LocalStorageHealthRepository', () => {
     expect(hugeLog.exerciseCalories).toBe(20000);
     expect(hugeLog.weightKg).toBeUndefined();
   });
+
+  it('prunes daily logs older than 30 days while preserving logs within the 30-day window and non-log keys', () => {
+    const storage = createMockStorage({
+      joof_v2_profile: JSON.stringify(DEFAULT_USER_PROFILE),
+      joof_v2_custom_foods: JSON.stringify([sampleFood]),
+      other_app_key: 'keep-me',
+      'joof_v2_log_2026-10-15': JSON.stringify(createEmptyDailyLog('2026-10-15')),
+      'joof_v2_log_2026-10-31': JSON.stringify(createEmptyDailyLog('2026-10-31')),
+      'joof_v2_log_2026-11-01': JSON.stringify(createEmptyDailyLog('2026-11-01')),
+      'joof_v2_log_2026-11-30': JSON.stringify(createEmptyDailyLog('2026-11-30')),
+    });
+    const repo = new LocalStorageHealthRepository(storage);
+
+    repo.pruneExpiredLogs('2026-11-30');
+
+    expect(storage.getItem('joof_v2_log_2026-10-15')).toBeNull();
+    expect(storage.getItem('joof_v2_log_2026-10-31')).toBeNull();
+    expect(storage.getItem('joof_v2_log_2026-11-01')).not.toBeNull();
+    expect(storage.getItem('joof_v2_log_2026-11-30')).not.toBeNull();
+    expect(storage.getItem('joof_v2_profile')).not.toBeNull();
+    expect(storage.getItem('joof_v2_custom_foods')).not.toBeNull();
+    expect(storage.getItem('other_app_key')).toBe('keep-me');
+  });
+
+  it('automatically prunes expired logs on saveDailyLog without breaking saves when pruning throws', () => {
+    const storage = createMockStorage({
+      'joof_v2_log_2020-01-01': JSON.stringify(createEmptyDailyLog('2020-01-01')),
+    });
+    const repo = new LocalStorageHealthRepository(storage);
+
+    const todayLog = createEmptyDailyLog('2026-11-30');
+    expect(repo.saveDailyLog('2026-11-30', todayLog)).toEqual({ ok: true });
+    expect(storage.getItem('joof_v2_log_2020-01-01')).toBeNull();
+    expect(storage.getItem('joof_v2_log_2026-11-30')).not.toBeNull();
+
+    const throwingPruneStorage = createMockStorage();
+    throwingPruneStorage.key = () => {
+      throw new Error('Storage read error');
+    };
+    const safeRepo = new LocalStorageHealthRepository(throwingPruneStorage);
+    expect(safeRepo.saveDailyLog('2026-11-30', todayLog)).toEqual({ ok: true });
+  });
 });
 
 describe('InMemoryHealthRepository', () => {

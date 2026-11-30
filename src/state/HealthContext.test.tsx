@@ -254,4 +254,38 @@ describe('HealthContext and useDailySummary', () => {
       consoleErrorSpy.mockRestore();
     }
   });
+
+  it('populates recentLogs as the Monday-Sunday week containing selectedDate and exposes earliestHistoryDate', () => {
+    const repository = new InMemoryHealthRepository();
+    // 2026-01-02 is a Friday; its Mon-Sun week is 2025-12-29 .. 2026-01-04
+    const wrapper = createWrapper(repository, '2026-01-02');
+
+    const { result } = renderHook(() => useHealth(), { wrapper });
+
+    expect(result.current.recentLogs.map((log) => log.dateKey)).toEqual([
+      '2025-12-29',
+      '2025-12-30',
+      '2025-12-31',
+      '2026-01-01',
+      '2026-01-02',
+      '2026-01-03',
+      '2026-01-04',
+    ]);
+    // 30-day inclusive window ending 2026-01-02 starts 2025-12-04
+    expect(result.current.earliestHistoryDate).toBe('2025-12-04');
+  });
+
+  it('clamps setSelectedDate to earliestHistoryDate when attempting to navigate past 30-day history', () => {
+    const repository = new InMemoryHealthRepository();
+    const wrapper = createWrapper(repository, '2026-01-02');
+
+    const { result } = renderHook(() => useHealth(), { wrapper });
+
+    act(() => {
+      result.current.setSelectedDate('2025-11-15');
+    });
+
+    expect(result.current.selectedDate).toBe('2025-12-04');
+    expect(result.current.dailyLog.dateKey).toBe('2025-12-04');
+  });
 });

@@ -7,17 +7,20 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getTodayDateKey } from '../domain/date';
+import {
+  getEarliestHistoryDateKey,
+  getTodayDateKey,
+  getWeekDateKeys,
+} from '../domain/date';
 import { clampNonNegative } from '../domain/nutrition';
 import type { HealthRepository, SaveResult } from '../repositories/healthRepository';
 import type { FoodItem, LoggedFoodItem } from '../types/food';
 import type { DailyLog, MealType, UserProfile } from '../types/health';
 
-const RECENT_LOGS_WINDOW_DAYS = 7;
-
 export interface HealthContextValue {
   profile: UserProfile;
   selectedDate: string;
+  earliestHistoryDate: string;
   dailyLog: DailyLog;
   recentLogs: DailyLog[];
   customFoods: FoodItem[];
@@ -54,7 +57,11 @@ export function HealthProvider({
   initialDateKey,
   children,
 }: HealthProviderProps) {
-  const resolvedInitialDate = initialDateKey ?? getTodayDateKey();
+  const [resolvedInitialDate] = useState<string>(() => initialDateKey ?? getTodayDateKey());
+  const earliestHistoryDate = useMemo(
+    () => getEarliestHistoryDateKey(resolvedInitialDate),
+    [resolvedInitialDate],
+  );
 
   const [profile, setProfile] = useState<UserProfile>(() => repository.getProfile());
   const [selectedDate, setSelectedDateState] = useState<string>(resolvedInitialDate);
@@ -94,13 +101,14 @@ export function HealthProvider({
 
   const setSelectedDate = useCallback(
     (dateKey: string) => {
-      selectedDateRef.current = dateKey;
-      const nextLog = repository.getDailyLog(dateKey);
+      const clampedDateKey = dateKey < earliestHistoryDate ? earliestHistoryDate : dateKey;
+      selectedDateRef.current = clampedDateKey;
+      const nextLog = repository.getDailyLog(clampedDateKey);
       dailyLogRef.current = nextLog;
-      setSelectedDateState(dateKey);
+      setSelectedDateState(clampedDateKey);
       setDailyLog(nextLog);
     },
-    [repository],
+    [repository, earliestHistoryDate],
   );
 
   const addMealItem = useCallback(
@@ -210,14 +218,17 @@ export function HealthProvider({
   );
 
   const recentLogs = useMemo(() => {
-    const logs = repository.getRecentLogs(selectedDate, RECENT_LOGS_WINDOW_DAYS);
-    return logs.map((log) => (log.dateKey === dailyLog.dateKey ? dailyLog : log));
+    const weekDateKeys = getWeekDateKeys(selectedDate);
+    return weekDateKeys.map((dateKey) =>
+      dateKey === dailyLog.dateKey ? dailyLog : repository.getDailyLog(dateKey),
+    );
   }, [repository, selectedDate, dailyLog]);
 
   const value = useMemo<HealthContextValue>(
     () => ({
       profile,
       selectedDate,
+      earliestHistoryDate,
       dailyLog,
       recentLogs,
       customFoods,
@@ -236,6 +247,7 @@ export function HealthProvider({
     [
       profile,
       selectedDate,
+      earliestHistoryDate,
       dailyLog,
       recentLogs,
       customFoods,

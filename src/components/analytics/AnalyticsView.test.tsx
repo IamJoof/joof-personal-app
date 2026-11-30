@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   createEmptyDailyLog,
@@ -38,7 +38,8 @@ function createLogWithMeal(
 }
 
 describe('AnalyticsView', () => {
-  it('renders 7-day calorie summary, macro completion breakdown, and WHO BMI category with healthy weight bracket', () => {
+  it('renders Monday-Sunday weekly calorie summary, macro completion breakdown, and WHO BMI category with healthy weight bracket', () => {
+    // 2026-01-07 is a Wednesday; its Mon-Sun week is 2026-01-05 (Mon) .. 2026-01-11 (Sun)
     const repository = new InMemoryHealthRepository({
       initialProfile: {
         ...DEFAULT_USER_PROFILE,
@@ -47,7 +48,7 @@ describe('AnalyticsView', () => {
         customTargetCalories: 2000,
       },
       initialLogs: {
-        '2026-01-01': createLogWithMeal('2026-01-01', 1400, 100, 140, 45),
+        '2026-01-05': createLogWithMeal('2026-01-05', 1400, 100, 140, 45),
         '2026-01-07': createLogWithMeal('2026-01-07', 1000, 75, 100, 33.5, 68),
       },
     });
@@ -58,11 +59,18 @@ describe('AnalyticsView', () => {
       </HealthProvider>,
     );
 
-    // 7-day calorie summary: (1400 + 0 + 0 + 0 + 0 + 0 + 1000) / 7 = 342.857 -> 343 kcal avg
-    expect(screen.getByText(/7-Day Calorie Intake/i)).toBeInTheDocument();
+    // Weekly calorie summary: (1400 + 0 + 1000 + 0 + 0 + 0 + 0) / 7 = 342.857 -> 343 kcal avg
+    expect(screen.getByText(/Weekly Calorie Intake/i)).toBeInTheDocument();
     expect(screen.getByText(/343 kcal/i)).toBeInTheDocument();
     expect(screen.getByText(/1400 kcal/i)).toBeInTheDocument();
     expect(screen.getByText(/1000 kcal/i)).toBeInTheDocument();
+
+    // Breakdown list must start on Monday and end on Sunday
+    const breakdownList = screen.getByRole('list', { name: /weekly calorie breakdown/i });
+    const items = within(breakdownList).getAllByRole('listitem');
+    expect(items).toHaveLength(7);
+    expect(items[0]).toHaveTextContent(/Mon/i);
+    expect(items[6]).toHaveTextContent(/Sun/i);
 
     // Macro completion for 2000 kcal target:
     // Protein: 30% / 4 = 150g target, 75g consumed -> 50%
@@ -82,5 +90,44 @@ describe('AnalyticsView', () => {
     expect(screen.getByText(/normal/i)).toBeInTheDocument();
     expect(screen.getByText(/53\.5–72 kg/)).toBeInTheDocument();
     expect(screen.getByText(/68 kg/)).toBeInTheDocument();
+  });
+
+  it('navigates weeks with Previous week and Next week while respecting the 30-day history limit', () => {
+    // 2026-11-30 is Monday; earliestHistoryDate is 2026-11-01
+    const repository = new InMemoryHealthRepository({
+      initialLogs: {
+        '2026-11-23': createLogWithMeal('2026-11-23', 1800, 120, 180, 60),
+      },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-11-30">
+        <AnalyticsView />
+      </HealthProvider>,
+    );
+
+    const prevWeekButton = screen.getByRole('button', { name: 'Previous week' });
+    const nextWeekButton = screen.getByRole('button', { name: 'Next week' });
+
+    // Current week includes today -> Next week disabled, Previous week enabled
+    expect(nextWeekButton).toBeDisabled();
+    expect(prevWeekButton).not.toBeDisabled();
+
+    // Step back 1 week: 2026-11-23 .. 2026-11-29
+    fireEvent.click(prevWeekButton);
+    expect(screen.getByText(/1800 kcal/i)).toBeInTheDocument();
+    expect(nextWeekButton).not.toBeDisabled();
+
+    // Step back 3 more weeks: 2026-11-16 -> 2026-11-09 -> 2026-11-02
+    fireEvent.click(prevWeekButton);
+    fireEvent.click(prevWeekButton);
+    fireEvent.click(prevWeekButton);
+
+    // Stepping back again would go to 2026-10-26 (< 2026-11-01), so Previous week is disabled
+    expect(prevWeekButton).toBeDisabled();
+
+    // Stepping forward re-enables Previous week
+    fireEvent.click(nextWeekButton);
+    expect(prevWeekButton).not.toBeDisabled();
   });
 });

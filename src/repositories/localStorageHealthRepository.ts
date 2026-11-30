@@ -1,4 +1,8 @@
-import { getRecentDateKeys } from '../domain/date';
+import {
+  getEarliestHistoryDateKey,
+  getRecentDateKeys,
+  getTodayDateKey,
+} from '../domain/date';
 import type { FoodItem, LoggedFoodItem } from '../types/food';
 import type { DailyLog, DailyMeals, UserProfile } from '../types/health';
 import {
@@ -192,7 +196,32 @@ export class LocalStorageHealthRepository implements HealthRepository {
   }
 
   saveDailyLog(dateKey: string, log: DailyLog): SaveResult {
+    this.pruneExpiredLogs();
     return this.writeJson(`${LOG_KEY_PREFIX}${dateKey}`, { ...log, dateKey });
+  }
+
+  pruneExpiredLogs(todayDateKey: string = getTodayDateKey()): void {
+    try {
+      const earliestDateKey = getEarliestHistoryDateKey(todayDateKey);
+      const expiredKeys: string[] = [];
+
+      for (let index = 0; index < this.storage.length; index += 1) {
+        const key = this.storage.key(index);
+        if (!key || !key.startsWith(LOG_KEY_PREFIX)) {
+          continue;
+        }
+        const dateKey = key.slice(LOG_KEY_PREFIX.length);
+        if (dateKey < earliestDateKey) {
+          expiredKeys.push(key);
+        }
+      }
+
+      for (const key of expiredKeys) {
+        this.storage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage errors during background pruning so reads/writes stay resilient
+    }
   }
 
   getRecentLogs(endDateKey: string, days: number): DailyLog[] {

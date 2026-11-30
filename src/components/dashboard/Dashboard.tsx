@@ -39,6 +39,7 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
   const {
     profile,
     selectedDate,
+    earliestHistoryDate,
     dailyLog,
     setSelectedDate,
     addWater,
@@ -49,6 +50,8 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
   } = useHealth();
   const summary = useDailySummary();
   const [activeModal, setActiveModal] = useState<QuickLogKind | null>(null);
+
+  const isAtEarliestHistory = selectedDate <= earliestHistoryDate;
 
   const displayWeightKg = dailyLog.weightKg ?? profile.weightKg;
 
@@ -84,8 +87,9 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
           <button
             type="button"
             aria-label="Previous day"
+            disabled={isAtEarliestHistory}
             onClick={() => setSelectedDate(shiftDateKey(selectedDate, -1))}
-            className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-5 h-5" aria-hidden="true" />
           </button>

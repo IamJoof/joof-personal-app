@@ -62,7 +62,7 @@ describe('App end-to-end flow', () => {
 
     // Switch to Analytics tab and verify consumed calories & macros appear
     fireEvent.click(screen.getByRole('button', { name: 'Analytics' }));
-    expect(screen.getByText(/7-Day Calorie Intake/i)).toBeInTheDocument();
+    expect(screen.getByText(/Weekly Calorie Intake/i)).toBeInTheDocument();
     expect(screen.getByText(/165 kcal/i)).toBeInTheDocument();
     expect(screen.getByText(/31g \/ 150g/i)).toBeInTheDocument();
 

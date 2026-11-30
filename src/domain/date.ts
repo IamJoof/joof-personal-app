@@ -1,3 +1,5 @@
+export const HISTORY_RETENTION_DAYS = 30;
+
 function padTwo(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -38,4 +40,28 @@ export function getRecentDateKeys(endDateKey: string, days: number): string[] {
     keys.push(shiftDateKey(endDateKey, -offset));
   }
   return keys;
+}
+
+export function getWeekDateKeys(referenceDateKey: string): string[] {
+  const date = parseLocalDateKey(referenceDateKey);
+  const day = date.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const mondayKey = shiftDateKey(referenceDateKey, diffToMonday);
+
+  const keys: string[] = [];
+  for (let offset = 0; offset < 7; offset += 1) {
+    keys.push(shiftDateKey(mondayKey, offset));
+  }
+  return keys;
+}
+
+export function getEarliestHistoryDateKey(todayDateKey: string = getTodayDateKey()): string {
+  return shiftDateKey(todayDateKey, -(HISTORY_RETENTION_DAYS - 1));
+}
+
+export function isWithinHistoryWindow(
+  dateKey: string,
+  todayDateKey: string = getTodayDateKey(),
+): boolean {
+  return dateKey >= getEarliestHistoryDateKey(todayDateKey);
 }

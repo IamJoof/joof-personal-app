@@ -1,4 +1,5 @@
 import { Activity, Scale } from 'lucide-react';
+import { HISTORY_RETENTION_DAYS, shiftDateKey } from '../../domain/date';
 import { useHealth } from '../../state/HealthContext';
 import { useDailySummary } from '../../state/useDailySummary';
 import type { BmiCategory } from '../../types/health';
@@ -25,24 +26,46 @@ const BMI_CATEGORY_STYLES: Record<BmiCategory, { label: string; badgeClass: stri
 };
 
 export function AnalyticsView() {
-  const { recentLogs, dailyLog, profile } = useHealth();
+  const {
+    recentLogs,
+    dailyLog,
+    profile,
+    selectedDate,
+    earliestHistoryDate,
+    setSelectedDate,
+  } = useHealth();
   const { bmi, budget, consumed, bonusDeficitCalories } = useDailySummary();
 
   const effectiveWeightKg = dailyLog.weightKg ?? profile.weightKg;
   const categoryMeta = BMI_CATEGORY_STYLES[bmi.category];
+
+  const todayDateKey = shiftDateKey(earliestHistoryDate, HISTORY_RETENTION_DAYS - 1);
+  const previousWeekDate = shiftDateKey(selectedDate, -7);
+  const nextWeekDate = shiftDateKey(selectedDate, 7);
+  const weekEndDate = recentLogs[recentLogs.length - 1]?.dateKey;
+
+  const canGoPreviousWeek = previousWeekDate >= earliestHistoryDate;
+  const canGoNextWeek = Boolean(weekEndDate && weekEndDate < todayDateKey);
 
   return (
     <div className="space-y-6">
       <header className="px-1">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Analytics</h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          7-day trends, macro completion &amp; health trajectory
+          Weekly trends (Mon–Sun), 30-day history, macro completion &amp; health trajectory
         </p>
       </header>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <IntakeChart logs={recentLogs} targetCalories={budget.targetCalories} />
+          <IntakeChart
+            logs={recentLogs}
+            targetCalories={budget.targetCalories}
+            onPreviousWeek={() => setSelectedDate(previousWeekDate)}
+            onNextWeek={() => setSelectedDate(nextWeekDate)}
+            canGoPreviousWeek={canGoPreviousWeek}
+            canGoNextWeek={canGoNextWeek}
+          />
         </div>
 
         <div className="space-y-5 lg:col-span-5">

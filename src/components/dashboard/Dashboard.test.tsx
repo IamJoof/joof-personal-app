@@ -208,4 +208,25 @@ describe('Dashboard and AppShell', () => {
     fireEvent.click(within(alert).getByRole('button', { name: /Dismiss/i }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('disables Previous day when reaching the 30-day earliest history boundary', () => {
+    const repository = new InMemoryHealthRepository();
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-11-30">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    const prevButton = screen.getByRole('button', { name: 'Previous day' });
+    expect(prevButton).not.toBeDisabled();
+
+    // 29 steps back from 2026-11-30 reaches 2026-11-01 (earliestHistoryDate)
+    for (let i = 0; i < 29; i += 1) {
+      fireEvent.click(prevButton);
+    }
+
+    expect(screen.getByText('2026-11-01')).toBeInTheDocument();
+    expect(prevButton).toBeDisabled();
+  });
 });
