@@ -51,7 +51,13 @@ Implementer Subagent (TDD) -> Dedicated Verifier Subagent -> Playbook & Review B
   - Noted two low-priority minor items (tiny 6-line `clampMacro` duplication across the 2 external providers; clamping negative `waterMl` if manually corrupted in storage) — both logged as non-blocking.
 
 ### Milestone 3 — Core UI (Dashboard & Food Measurer)
-- *Pending milestone completion.*
+- **What worked well:**
+  - Because `HealthProvider` accepts `InMemoryHealthRepository` and `FoodMeasurerModal` accepts an injected `searchService` + `debounceMs`, UI integration tests ran cleanly in jsdom without flaky real timers or network/localStorage mocks.
+  - Splitting `FoodMeasurerModal` into 3 focused components (`FoodSearchList`, `PortionControl`, `FoodMeasurerModal`) kept every file small and easy to audit.
+- **TDD discipline:** 12 new UI integration tests added (`Dashboard.test.tsx`: 7, `FoodMeasurerModal.test.tsx`: 5) — total 69/69 passing, covering `+250ml` water quick-add, strict bonus deficit on exercise logging, date-scoped mutations, `AbortController` stale-search cancellation, offline fallback badge, invalid gram rejection, and custom food creation.
+- **What the Dedicated Checker Subagent verified & noted:**
+  - Confirmed zero direct `localStorage` calls in `src/components/`, proper debounce + `AbortController` cleanup, clean `git status`, and zero AI attribution.
+  - Logged 3 non-blocking minor observations (redundant `onSelectFood` call on custom food create, small UUID helper duplication, and direct `Math.max` vs `calculateRemainingCalories` one-liner).
 
 ### Milestone 4 — Analytics, Profile Settings, PWA & Release Check
 - *Pending milestone completion.*
