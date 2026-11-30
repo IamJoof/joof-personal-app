@@ -34,7 +34,12 @@ Implementer Subagent (TDD) -> Dedicated Verifier Subagent -> Playbook & Review B
 ## Milestone Learnings Log
 
 ### Milestone 1 — Clean v2 Foundation & Domain Engine
-- *Pending milestone completion.*
+- **What worked well:** Defining reusable `implementer` and `checker` subagent roles kept prompts concise and responsibilities crisp. Passing exact `Consumes`/`Produces` TypeScript signatures in each task prompt prevented drift between Task 2 (`types/` + `date.ts`) and Task 3 (`calculator.ts` + `nutrition.ts`).
+- **TDD discipline:** All 3 tasks proved Red → Green before committing, finishing with 30 passing unit/smoke tests and zero TypeScript errors.
+- **What the Dedicated Checker Subagent caught:**
+  1. Spotted 16 unstaged EOF-newline diffs left in the working tree from initial Windows file creation — cleaned via `git checkout -- .` before human review.
+  2. Flagged a minor return-type refinement for Milestone 2 (`docs/spec.md` & `ADR 002` show `void` on repository save methods while `docs/plan.md` refines them to a typed `SaveResult` union for `QuotaExceededError` handling) — noted ahead of Task 4.
+- **Git hygiene:** Verified `v1.0.0` tagged on `main`, clean orphan `v2` branch, and zero AI attribution across all commits.
 
 ### Milestone 2 — Persistence, Food Search & Reactive State
 - *Pending milestone completion.*
