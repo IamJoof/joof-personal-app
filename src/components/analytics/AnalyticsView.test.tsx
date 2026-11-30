@@ -92,7 +92,7 @@ describe('AnalyticsView', () => {
     expect(screen.getByText(/68 kg/)).toBeInTheDocument();
   });
 
-  it('selects weeks via dropdown formatted as Day - Month - Monday within the 30-day history window', () => {
+  it('selects weeks via dropdown formatted as Day - Month - Year within the 30-day history window', () => {
     // 2026-11-30 is Monday; earliestHistoryDate is 2026-11-01
     const repository = new InMemoryHealthRepository({
       initialLogs: {
@@ -110,15 +110,15 @@ describe('AnalyticsView', () => {
     const optionLabels = Array.from(weekSelect.options).map((opt) => opt.text);
 
     expect(optionLabels).toEqual([
-      '2 - Nov - Monday',
-      '9 - Nov - Monday',
-      '16 - Nov - Monday',
-      '23 - Nov - Monday',
-      '30 - Nov - Monday',
+      '2 - Nov - 2026',
+      '9 - Nov - 2026',
+      '16 - Nov - 2026',
+      '23 - Nov - 2026',
+      '30 - Nov - 2026',
     ]);
     expect(weekSelect.value).toBe('2026-11-30');
 
-    // Selecting 23 - Nov - Monday loads that week's 1800 kcal intake
+    // Selecting 23 - Nov - 2026 loads that week's 1800 kcal intake
     fireEvent.change(weekSelect, { target: { value: '2026-11-23' } });
     expect(weekSelect.value).toBe('2026-11-23');
     expect(screen.getByText(/1800 kcal/i)).toBeInTheDocument();

@@ -15,8 +15,8 @@ function formatWeekOptionLabel(dateKey: string): string {
   const date = parseLocalDateKey(dateKey);
   const day = date.getDate();
   const month = date.toLocaleDateString('en-US', { month: 'short' });
-  const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
-  return `${day} - ${month} - ${weekday}`;
+  const year = date.getFullYear();
+  return `${day} - ${month} - ${year}`;
 }
 
 function buildWeekOptions(todayDateKey: string, earliestHistoryDate: string): WeekOption[] {
