@@ -3,7 +3,7 @@ import {
   getRecentDateKeys,
   getTodayDateKey,
 } from '../domain/date';
-import type { FoodItem, LoggedFoodItem } from '../types/food';
+import type { FoodItem, LoggedFoodItem, LoggedPortion, ServingOption } from '../types/food';
 import type { DailyLog, DailyMeals, UserProfile } from '../types/health';
 import {
   createEmptyDailyLog,
@@ -56,9 +56,49 @@ function isQuotaExceededError(err: unknown): boolean {
   return maybeError.name === 'QuotaExceededError' || maybeError.code === 22;
 }
 
-function isValidLoggedFoodItem(value: unknown): value is LoggedFoodItem {
+function sanitizeLoggedPortion(value: unknown): LoggedPortion | undefined {
   if (!isRecord(value)) {
-    return false;
+    return undefined;
+  }
+  if (
+    !isPositiveInRange(value.quantity, MAX_GRAMS) ||
+    !isPositiveInRange(value.gramsPerUnit, MAX_GRAMS) ||
+    !isNonEmptyString(value.unitLabel) ||
+    typeof value.isEstimated !== 'boolean'
+  ) {
+    return undefined;
+  }
+  return {
+    quantity: value.quantity,
+    unitLabel: value.unitLabel.trim(),
+    gramsPerUnit: value.gramsPerUnit,
+    isEstimated: value.isEstimated,
+  };
+}
+
+function sanitizeServingOption(value: unknown): ServingOption | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  if (
+    !isNonEmptyString(value.id) ||
+    !isNonEmptyString(value.label) ||
+    !isPositiveInRange(value.grams, MAX_GRAMS) ||
+    typeof value.isEstimated !== 'boolean'
+  ) {
+    return null;
+  }
+  return {
+    id: value.id.trim(),
+    label: value.label.trim(),
+    grams: value.grams,
+    isEstimated: value.isEstimated,
+  };
+}
+
+function sanitizeLoggedFoodItem(value: unknown): LoggedFoodItem | null {
+  if (!isRecord(value)) {
+    return null;
   }
   if (
     !isNonEmptyString(value.id) ||
@@ -66,21 +106,49 @@ function isValidLoggedFoodItem(value: unknown): value is LoggedFoodItem {
     !isNonEmptyString(value.name) ||
     !isPositiveInRange(value.grams, MAX_GRAMS)
   ) {
-    return false;
+    return null;
   }
   if (!isRecord(value.nutrition)) {
-    return false;
+    return null;
   }
-  return (
-    isNonNegativeFinite(value.nutrition.calories) &&
-    isNonNegativeFinite(value.nutrition.protein) &&
-    isNonNegativeFinite(value.nutrition.carbs) &&
-    isNonNegativeFinite(value.nutrition.fat)
-  );
+  if (
+    !isNonNegativeFinite(value.nutrition.calories) ||
+    !isNonNegativeFinite(value.nutrition.protein) ||
+    !isNonNegativeFinite(value.nutrition.carbs) ||
+    !isNonNegativeFinite(value.nutrition.fat)
+  ) {
+    return null;
+  }
+
+  const sanitized: LoggedFoodItem = {
+    id: value.id,
+    foodId: value.foodId,
+    name: value.name,
+    grams: value.grams,
+    nutrition: {
+      calories: value.nutrition.calories,
+      protein: value.nutrition.protein,
+      carbs: value.nutrition.carbs,
+      fat: value.nutrition.fat,
+    },
+    loggedAt: typeof value.loggedAt === 'string' ? value.loggedAt : '',
+  };
+
+  const portion = sanitizeLoggedPortion(value.portion);
+  if (portion) {
+    sanitized.portion = portion;
+  }
+
+  return sanitized;
 }
 
 function toLoggedFoodArray(value: unknown): LoggedFoodItem[] {
-  return Array.isArray(value) ? value.filter(isValidLoggedFoodItem) : [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .map(sanitizeLoggedFoodItem)
+    .filter((item): item is LoggedFoodItem => item !== null);
 }
 
 function sanitizeCustomFood(item: unknown): FoodItem | null {
@@ -107,6 +175,15 @@ function sanitizeCustomFood(item: unknown): FoodItem | null {
 
   if (typeof item.brand === 'string') {
     sanitized.brand = item.brand;
+  }
+
+  if (Array.isArray(item.servings)) {
+    const validServings = item.servings
+      .map(sanitizeServingOption)
+      .filter((serving): serving is ServingOption => serving !== null);
+    if (validServings.length > 0) {
+      sanitized.servings = validServings;
+    }
   }
 
   return sanitized;

@@ -1,4 +1,4 @@
-import type { FoodItem } from '../types/food';
+import type { FoodItem, ServingOption } from '../types/food';
 import type { FoodSearchProvider } from './foodSearchProvider';
 
 interface UsdaFoodNutrient {
@@ -12,6 +12,9 @@ interface UsdaFood {
   description?: string;
   brandOwner?: string;
   brandName?: string;
+  servingSize?: number;
+  servingSizeUnit?: string;
+  householdServingFullText?: string;
   foodNutrients?: UsdaFoodNutrient[];
 }
 
@@ -38,6 +41,33 @@ const clampMacro = (value: unknown): number => {
     return 0;
   }
   return value;
+};
+
+const SUPPORTED_SERVING_UNITS = new Set(['g', 'grm', 'ml', 'mlt']);
+const MAX_SERVING_GRAMS = 2000;
+
+const extractUsdaServings = (record: Partial<UsdaFood>): ServingOption[] | undefined => {
+  const size = record.servingSize;
+  const unit = asTrimmedString(record.servingSizeUnit).toLowerCase();
+  if (
+    typeof size !== 'number' ||
+    !Number.isFinite(size) ||
+    size <= 0 ||
+    size > MAX_SERVING_GRAMS ||
+    !SUPPORTED_SERVING_UNITS.has(unit)
+  ) {
+    return undefined;
+  }
+
+  const label = asTrimmedString(record.householdServingFullText) || 'serving';
+  return [
+    {
+      id: 'usda-serving',
+      label,
+      grams: size,
+      isEstimated: false,
+    },
+  ];
 };
 
 const getNutrientValue = (
@@ -101,6 +131,8 @@ export const usdaProvider: FoodSearchProvider = {
           ? record.fdcId
           : index;
 
+      const servings = extractUsdaServings(record);
+
       items.push({
         id: `usda-${fdcId}`,
         name,
@@ -112,6 +144,7 @@ export const usdaProvider: FoodSearchProvider = {
           carbs: getNutrientValue(record.foodNutrients, '205', 1005),
           fat: getNutrientValue(record.foodNutrients, '204', 1004),
         },
+        ...(servings ? { servings } : {}),
       });
     }
 

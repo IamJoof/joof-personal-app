@@ -390,6 +390,106 @@ describe('LocalStorageHealthRepository', () => {
     const safeRepo = new LocalStorageHealthRepository(throwingPruneStorage);
     expect(safeRepo.saveDailyLog('2026-11-30', todayLog)).toEqual({ ok: true });
   });
+
+  it('persists valid portion on logged items, preserves legacy gram-only items, and strips malformed portion', () => {
+    const validPortionEntry = {
+      id: 'entry-portion',
+      foodId: 'seed-white-rice',
+      name: 'White Rice',
+      grams: 158,
+      nutrition: { calories: 205, protein: 4.3, carbs: 44.6, fat: 0.5 },
+      loggedAt: '2026-01-03T12:00:00.000Z',
+      portion: {
+        quantity: 1,
+        unitLabel: 'cup cooked',
+        gramsPerUnit: 158,
+        isEstimated: false,
+      },
+    };
+    const legacyEntry = {
+      id: 'entry-legacy',
+      foodId: 'seed-egg',
+      name: 'Egg',
+      grams: 100,
+      nutrition: { calories: 155, protein: 12.6, carbs: 1.1, fat: 10.6 },
+      loggedAt: '2026-01-03T08:00:00.000Z',
+    };
+    const malformedPortionEntry = {
+      id: 'entry-bad-portion',
+      foodId: 'seed-banana',
+      name: 'Banana',
+      grams: 118,
+      nutrition: { calories: 105, protein: 1.3, carbs: 26.9, fat: 0.4 },
+      loggedAt: '2026-01-03T10:00:00.000Z',
+      portion: {
+        quantity: -2,
+        unitLabel: '',
+        gramsPerUnit: 'bad',
+        isEstimated: 'nope',
+      },
+    };
+
+    const storage = createMockStorage({
+      'joof_v2_log_2026-01-03': JSON.stringify({
+        waterMl: 0,
+        exerciseCalories: 0,
+        meals: {
+          breakfast: [legacyEntry, malformedPortionEntry],
+          lunch: [validPortionEntry],
+          dinner: [],
+          snacks: [],
+        },
+      }),
+    });
+    const repo = new LocalStorageHealthRepository(storage);
+    const log = repo.getDailyLog('2026-01-03');
+
+    expect(log.meals.lunch).toEqual([validPortionEntry]);
+    expect(log.meals.breakfast).toHaveLength(2);
+    expect(log.meals.breakfast[0]).toEqual(legacyEntry);
+    expect(log.meals.breakfast[1]).toEqual({
+      id: 'entry-bad-portion',
+      foodId: 'seed-banana',
+      name: 'Banana',
+      grams: 118,
+      nutrition: { calories: 105, protein: 1.3, carbs: 26.9, fat: 0.4 },
+      loggedAt: '2026-01-03T10:00:00.000Z',
+    });
+    expect(log.meals.breakfast[1].portion).toBeUndefined();
+  });
+
+  it('persists valid servings on custom foods and strips malformed servings safely', () => {
+    const storage = createMockStorage({
+      joof_v2_custom_foods: JSON.stringify([
+        {
+          id: 'custom-with-servings',
+          name: 'Protein Shake',
+          source: 'custom',
+          per100g: { calories: 400, protein: 80, carbs: 10, fat: 5 },
+          servings: [
+            { id: 'scoop', label: 'scoop', grams: 30, isEstimated: false },
+            { id: '', label: 'bad', grams: -5, isEstimated: false },
+            null,
+          ],
+        },
+        {
+          id: 'custom-bad-servings',
+          name: 'Plain Bar',
+          source: 'custom',
+          per100g: { calories: 200, protein: 20, carbs: 20, fat: 5 },
+          servings: 'not-an-array',
+        },
+      ]),
+    });
+    const repo = new LocalStorageHealthRepository(storage);
+    const foods = repo.getCustomFoods();
+
+    expect(foods).toHaveLength(2);
+    expect(foods[0].servings).toEqual([
+      { id: 'scoop', label: 'scoop', grams: 30, isEstimated: false },
+    ]);
+    expect(foods[1].servings).toBeUndefined();
+  });
 });
 
 describe('InMemoryHealthRepository', () => {

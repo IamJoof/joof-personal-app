@@ -20,7 +20,7 @@ const makeFood = (
 });
 
 describe('SEED_FOODS', () => {
-  it('contains 25 staple foods with valid per100g macros and seed source', () => {
+  it('contains 25 staple foods with valid per100g macros, verified servings, and seed source', () => {
     expect(SEED_FOODS).toHaveLength(25);
     for (const item of SEED_FOODS) {
       expect(item.source).toBe('seed');
@@ -30,6 +30,14 @@ describe('SEED_FOODS', () => {
       expect(item.per100g.protein).toBeGreaterThanOrEqual(0);
       expect(item.per100g.carbs).toBeGreaterThanOrEqual(0);
       expect(item.per100g.fat).toBeGreaterThanOrEqual(0);
+      expect(item.servings).toBeDefined();
+      expect(item.servings!.length).toBeGreaterThan(0);
+      for (const serving of item.servings!) {
+        expect(serving.id.length).toBeGreaterThan(0);
+        expect(serving.label.length).toBeGreaterThan(0);
+        expect(serving.grams).toBeGreaterThan(0);
+        expect(serving.isEstimated).toBe(false);
+      }
     }
   });
 });
@@ -422,6 +430,57 @@ describe('usdaProvider', () => {
       },
     ]);
   });
+
+  it('extracts valid USDA serving metadata and ignores unsupported units or out-of-range sizes', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        foods: [
+          {
+            fdcId: 101,
+            description: 'Rolled Oats',
+            servingSize: 40,
+            servingSizeUnit: 'g',
+            householdServingFullText: '1/2 cup',
+            foodNutrients: [{ nutrientNumber: '208', value: 389 }],
+          },
+          {
+            fdcId: 102,
+            description: 'Almond Milk',
+            servingSize: 240,
+            servingSizeUnit: 'MLT',
+            foodNutrients: [{ nutrientNumber: '208', value: 15 }],
+          },
+          {
+            fdcId: 103,
+            description: 'Invalid Unit Food',
+            servingSize: 2,
+            servingSizeUnit: 'oz',
+            householdServingFullText: '2 oz',
+            foodNutrients: [],
+          },
+          {
+            fdcId: 104,
+            description: 'Huge Serving Food',
+            servingSize: 5000,
+            servingSizeUnit: 'g',
+            foodNutrients: [],
+          },
+        ],
+      }),
+    } as Response);
+
+    const items = await usdaProvider.search('oats');
+
+    expect(items[0].servings).toEqual([
+      { id: 'usda-serving', label: '1/2 cup', grams: 40, isEstimated: false },
+    ]);
+    expect(items[1].servings).toEqual([
+      { id: 'usda-serving', label: 'serving', grams: 240, isEstimated: false },
+    ]);
+    expect(items[2].servings).toBeUndefined();
+    expect(items[3].servings).toBeUndefined();
+  });
 });
 
 describe('openFoodFactsProvider', () => {
@@ -503,5 +562,53 @@ describe('openFoodFactsProvider', () => {
         per100g: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       },
     ]);
+  });
+
+  it('extracts valid Open Food Facts serving metadata and ignores invalid quantities', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        products: [
+          {
+            code: '111',
+            product_name: 'Granola Bar',
+            serving_quantity: 35,
+            serving_size: '1 bar (35 g)',
+            nutriments: { 'energy-kcal_100g': 420 },
+          },
+          {
+            code: '222',
+            product_name: 'Plain Milk',
+            serving_quantity: 250,
+            nutriments: { 'energy-kcal_100g': 61 },
+          },
+          {
+            code: '333',
+            product_name: 'Bad Serving',
+            serving_quantity: 2500,
+            serving_size: 'huge',
+            nutriments: {},
+          },
+          {
+            code: '444',
+            product_name: 'Zero Serving',
+            serving_quantity: 0,
+            serving_size: 'none',
+            nutriments: {},
+          },
+        ],
+      }),
+    } as Response);
+
+    const items = await openFoodFactsProvider.search('bar');
+
+    expect(items[0].servings).toEqual([
+      { id: 'off-serving', label: '1 bar (35 g)', grams: 35, isEstimated: false },
+    ]);
+    expect(items[1].servings).toEqual([
+      { id: 'off-serving', label: 'serving', grams: 250, isEstimated: false },
+    ]);
+    expect(items[2].servings).toBeUndefined();
+    expect(items[3].servings).toBeUndefined();
   });
 });

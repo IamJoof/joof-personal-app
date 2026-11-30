@@ -23,6 +23,7 @@ function cloneLoggedItem(item: LoggedFoodItem): LoggedFoodItem {
   return {
     ...item,
     nutrition: { ...item.nutrition },
+    ...(item.portion ? { portion: { ...item.portion } } : {}),
   };
 }
 
@@ -42,6 +43,7 @@ function cloneFoodItem(food: FoodItem): FoodItem {
   return {
     ...food,
     per100g: { ...food.per100g },
+    ...(food.servings ? { servings: food.servings.map((serving) => ({ ...serving })) } : {}),
   };
 }
 

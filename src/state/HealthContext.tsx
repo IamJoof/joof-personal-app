@@ -14,7 +14,7 @@ import {
 } from '../domain/date';
 import { clampNonNegative, rescaleLoggedFoodByGrams } from '../domain/nutrition';
 import type { HealthRepository, SaveResult } from '../repositories/healthRepository';
-import type { FoodItem, LoggedFoodItem } from '../types/food';
+import type { FoodItem, LoggedFoodItem, LoggedPortion } from '../types/food';
 import type { DailyLog, MealType, UserProfile } from '../types/health';
 
 export interface HealthContextValue {
@@ -28,7 +28,12 @@ export interface HealthContextValue {
   clearStorageWarning: () => void;
   setSelectedDate: (dateKey: string) => void;
   addMealItem: (meal: MealType, item: LoggedFoodItem) => void;
-  updateMealItem: (meal: MealType, itemId: string, newGrams: number) => void;
+  updateMealItem: (
+    meal: MealType,
+    itemId: string,
+    newGrams: number,
+    newPortion?: LoggedPortion,
+  ) => void;
   removeMealItem: (meal: MealType, itemId: string) => void;
   addWater: (deltaMl: number) => void;
   setWater: (waterMl: number) => void;
@@ -126,7 +131,7 @@ export function HealthProvider({
   );
 
   const updateMealItem = useCallback(
-    (meal: MealType, itemId: string, newGrams: number) => {
+    (meal: MealType, itemId: string, newGrams: number, newPortion?: LoggedPortion) => {
       if (!Number.isFinite(newGrams) || newGrams <= 0 || newGrams > 10000) {
         return;
       }
@@ -135,9 +140,13 @@ export function HealthProvider({
         ...current,
         meals: {
           ...current.meals,
-          [meal]: current.meals[meal].map((item) =>
-            item.id === itemId ? rescaleLoggedFoodByGrams(item, newGrams) : item,
-          ),
+          [meal]: current.meals[meal].map((item) => {
+            if (item.id !== itemId) {
+              return item;
+            }
+            const rescaled = rescaleLoggedFoodByGrams(item, newGrams);
+            return newPortion ? { ...rescaled, portion: newPortion } : rescaled;
+          }),
         },
       }));
     },

@@ -1,4 +1,4 @@
-import type { FoodItem } from '../types/food';
+import type { FoodItem, ServingOption } from '../types/food';
 import type { FoodSearchProvider } from './foodSearchProvider';
 
 interface OpenFoodFactsNutriments {
@@ -12,6 +12,8 @@ interface OpenFoodFactsProduct {
   code?: string;
   product_name?: string;
   brands?: string;
+  serving_quantity?: number | string;
+  serving_size?: string;
   nutriments?: OpenFoodFactsNutriments;
 }
 
@@ -38,6 +40,38 @@ const clampMacro = (value: unknown): number => {
     return 0;
   }
   return value;
+};
+
+const MAX_SERVING_GRAMS = 2000;
+
+const parsePositiveServingGrams = (value: unknown): number | null => {
+  const num =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim().length > 0
+        ? Number(value)
+        : Number.NaN;
+  if (!Number.isFinite(num) || num <= 0 || num > MAX_SERVING_GRAMS) {
+    return null;
+  }
+  return num;
+};
+
+const extractOffServings = (record: Partial<OpenFoodFactsProduct>): ServingOption[] | undefined => {
+  const grams = parsePositiveServingGrams(record.serving_quantity);
+  if (grams === null) {
+    return undefined;
+  }
+
+  const label = asTrimmedString(record.serving_size) || 'serving';
+  return [
+    {
+      id: 'off-serving',
+      label,
+      grams,
+      isEstimated: false,
+    },
+  ];
 };
 
 export const openFoodFactsProvider: FoodSearchProvider = {
@@ -83,6 +117,8 @@ export const openFoodFactsProvider: FoodSearchProvider = {
           : undefined;
       const code = asTrimmedString(record.code) || String(index);
 
+      const servings = extractOffServings(record);
+
       items.push({
         id: `off-${code}`,
         name,
@@ -94,6 +130,7 @@ export const openFoodFactsProvider: FoodSearchProvider = {
           carbs: clampMacro(nutriments?.carbohydrates_100g),
           fat: clampMacro(nutriments?.fat_100g),
         },
+        ...(servings ? { servings } : {}),
       });
     }
 

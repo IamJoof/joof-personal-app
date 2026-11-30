@@ -342,4 +342,43 @@ describe('HealthContext and useDailySummary', () => {
     expect(result.current.health.dailyLog.meals.lunch[0].grams).toBe(100);
     expect(result.current.summary.consumed.calories).toBe(165);
   });
+
+  it('stores newPortion alongside rescaled grams and nutrition when updateMealItem receives newPortion', () => {
+    const repository = new InMemoryHealthRepository();
+    const wrapper = createWrapper(repository, '2026-01-02');
+
+    const { result } = renderHook(
+      () => ({
+        health: useHealth(),
+        summary: useDailySummary(),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.health.addMealItem('lunch', createLoggedFood());
+    });
+
+    const newPortion = {
+      quantity: 1.5,
+      unitLabel: 'palm portion',
+      gramsPerUnit: 100,
+      isEstimated: false,
+    };
+
+    act(() => {
+      result.current.health.updateMealItem('lunch', 'logged-1', 150, newPortion);
+    });
+
+    const updated = result.current.health.dailyLog.meals.lunch[0];
+    expect(updated.grams).toBe(150);
+    expect(updated.nutrition).toEqual({
+      calories: 248,
+      protein: 46.5,
+      carbs: 0,
+      fat: 5.4,
+    });
+    expect(updated.portion).toEqual(newPortion);
+    expect(repository.getDailyLog('2026-01-02').meals.lunch[0].portion).toEqual(newPortion);
+  });
 });
