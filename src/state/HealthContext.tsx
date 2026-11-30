@@ -12,7 +12,7 @@ import {
   getTodayDateKey,
   getWeekDateKeys,
 } from '../domain/date';
-import { clampNonNegative } from '../domain/nutrition';
+import { clampNonNegative, rescaleLoggedFoodByGrams } from '../domain/nutrition';
 import type { HealthRepository, SaveResult } from '../repositories/healthRepository';
 import type { FoodItem, LoggedFoodItem } from '../types/food';
 import type { DailyLog, MealType, UserProfile } from '../types/health';
@@ -28,6 +28,7 @@ export interface HealthContextValue {
   clearStorageWarning: () => void;
   setSelectedDate: (dateKey: string) => void;
   addMealItem: (meal: MealType, item: LoggedFoodItem) => void;
+  updateMealItem: (meal: MealType, itemId: string, newGrams: number) => void;
   removeMealItem: (meal: MealType, itemId: string) => void;
   addWater: (deltaMl: number) => void;
   setWater: (waterMl: number) => void;
@@ -118,6 +119,25 @@ export function HealthProvider({
         meals: {
           ...current.meals,
           [meal]: [...current.meals[meal], item],
+        },
+      }));
+    },
+    [commitDailyLog],
+  );
+
+  const updateMealItem = useCallback(
+    (meal: MealType, itemId: string, newGrams: number) => {
+      if (!Number.isFinite(newGrams) || newGrams <= 0 || newGrams > 10000) {
+        return;
+      }
+
+      commitDailyLog((current) => ({
+        ...current,
+        meals: {
+          ...current.meals,
+          [meal]: current.meals[meal].map((item) =>
+            item.id === itemId ? rescaleLoggedFoodByGrams(item, newGrams) : item,
+          ),
         },
       }));
     },
@@ -236,6 +256,7 @@ export function HealthProvider({
       clearStorageWarning,
       setSelectedDate,
       addMealItem,
+      updateMealItem,
       removeMealItem,
       addWater,
       setWater,
@@ -255,6 +276,7 @@ export function HealthProvider({
       clearStorageWarning,
       setSelectedDate,
       addMealItem,
+      updateMealItem,
       removeMealItem,
       addWater,
       setWater,

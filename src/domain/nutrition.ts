@@ -68,3 +68,31 @@ export function sumDailyNutrition(meals: DailyMeals): NutritionTotals {
     ...meals.snacks,
   ]);
 }
+
+export function rescaleLoggedFoodByGrams(
+  item: LoggedFoodItem,
+  newGrams: number,
+): LoggedFoodItem {
+  if (
+    !Number.isFinite(newGrams) ||
+    newGrams <= 0 ||
+    !Number.isFinite(item.grams) ||
+    item.grams <= 0
+  ) {
+    return item;
+  }
+
+  const factor = 100 / item.grams;
+  const per100g: NutritionTotals = {
+    calories: clampNonNegative(item.nutrition.calories) * factor,
+    protein: clampNonNegative(item.nutrition.protein) * factor,
+    carbs: clampNonNegative(item.nutrition.carbs) * factor,
+    fat: clampNonNegative(item.nutrition.fat) * factor,
+  };
+
+  return {
+    ...item,
+    grams: newGrams,
+    nutrition: scaleNutritionByGrams(per100g, newGrams),
+  };
+}

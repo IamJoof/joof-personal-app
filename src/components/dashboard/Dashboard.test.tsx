@@ -229,4 +229,53 @@ describe('Dashboard and AppShell', () => {
     expect(screen.getByText('2026-11-01')).toBeInTheDocument();
     expect(prevButton).toBeDisabled();
   });
+
+  it('edits logged meal grams with old-to-new confirmation and updates remaining calories immediately', () => {
+    const todayLog = createEmptyDailyLog('2026-01-02');
+    todayLog.meals.lunch.push(createLoggedFood());
+
+    const repository = new InMemoryHealthRepository({
+      initialProfile: { ...DEFAULT_USER_PROFILE, customTargetCalories: 2000 },
+      initialLogs: { '2026-01-02': todayLog },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    expect(screen.getByText('200g · 330 kcal')).toBeInTheDocument();
+    expect(screen.getByText('Remaining: 1670 kcal')).toBeInTheDocument();
+
+    // Open inline grams editor
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Chicken Breast' }));
+    const gramsInput = screen.getByLabelText('Edit grams for Chicken Breast');
+    expect(gramsInput).toHaveValue(200);
+
+    // Enter 100g and review change -> shows Old -> New confirmation
+    fireEvent.change(gramsInput, { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Review Change' }));
+
+    expect(
+      screen.getByText('Apply change: 200g (330 kcal) → 100g (165 kcal)?'),
+    ).toBeInTheDocument();
+
+    // Cancel leaves original values untouched
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel edit Chicken Breast' }));
+    expect(screen.getByText('200g · 330 kcal')).toBeInTheDocument();
+    expect(screen.getByText('Remaining: 1670 kcal')).toBeInTheDocument();
+
+    // Re-open, enter 100g, review change, then confirm update
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Chicken Breast' }));
+    fireEvent.change(screen.getByLabelText('Edit grams for Chicken Breast'), {
+      target: { value: '100' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Review Change' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm update Chicken Breast' }));
+
+    expect(screen.getByText('100g · 165 kcal')).toBeInTheDocument();
+    expect(screen.getByText('Remaining: 1835 kcal')).toBeInTheDocument();
+    expect(repository.getDailyLog('2026-01-02').meals.lunch[0].grams).toBe(100);
+  });
 });

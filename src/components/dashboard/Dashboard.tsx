@@ -46,6 +46,7 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
     setWater,
     setWeight,
     setExerciseCalories,
+    updateMealItem,
     removeMealItem,
   } = useHealth();
   const summary = useDailySummary();
@@ -203,6 +204,7 @@ export function Dashboard({ onOpenMeasurer }: DashboardProps) {
               meal={meal}
               items={dailyLog.meals[meal]}
               onAdd={onOpenMeasurer}
+              onUpdate={updateMealItem}
               onRemove={removeMealItem}
             />
           ))}

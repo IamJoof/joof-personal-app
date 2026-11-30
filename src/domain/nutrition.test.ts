@@ -3,6 +3,7 @@ import type { LoggedFoodItem, NutritionTotals } from '../types/food';
 import type { DailyMeals } from '../types/health';
 import {
   clampNonNegative,
+  rescaleLoggedFoodByGrams,
   scaleNutritionByGrams,
   sumDailyNutrition,
   sumMealNutrition,
@@ -133,5 +134,55 @@ describe('sumDailyNutrition', () => {
       carbs: 165,
       fat: 50,
     });
+  });
+});
+
+describe('rescaleLoggedFoodByGrams', () => {
+  const chicken200g: LoggedFoodItem = {
+    id: 'logged-1',
+    foodId: 'food-chicken',
+    name: 'Chicken Breast',
+    grams: 200,
+    nutrition: {
+      calories: 330,
+      protein: 62,
+      carbs: 0,
+      fat: 7.2,
+    },
+    loggedAt: '2026-11-30T12:00:00Z',
+  };
+
+  it('rescales calories and macros accurately when scaling down or up', () => {
+    expect(rescaleLoggedFoodByGrams(chicken200g, 100)).toEqual({
+      ...chicken200g,
+      grams: 100,
+      nutrition: {
+        calories: 165,
+        protein: 31,
+        carbs: 0,
+        fat: 3.6,
+      },
+    });
+
+    expect(rescaleLoggedFoodByGrams(chicken200g, 300)).toEqual({
+      ...chicken200g,
+      grams: 300,
+      nutrition: {
+        calories: 495,
+        protein: 93,
+        carbs: 0,
+        fat: 10.8,
+      },
+    });
+  });
+
+  it('returns the item unchanged for invalid newGrams or non-positive existing grams', () => {
+    expect(rescaleLoggedFoodByGrams(chicken200g, 0)).toBe(chicken200g);
+    expect(rescaleLoggedFoodByGrams(chicken200g, -50)).toBe(chicken200g);
+    expect(rescaleLoggedFoodByGrams(chicken200g, Number.NaN)).toBe(chicken200g);
+    expect(rescaleLoggedFoodByGrams(chicken200g, Number.POSITIVE_INFINITY)).toBe(chicken200g);
+
+    const zeroGramItem: LoggedFoodItem = { ...chicken200g, grams: 0 };
+    expect(rescaleLoggedFoodByGrams(zeroGramItem, 100)).toBe(zeroGramItem);
   });
 });

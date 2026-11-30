@@ -288,4 +288,58 @@ describe('HealthContext and useDailySummary', () => {
     expect(result.current.selectedDate).toBe('2025-12-04');
     expect(result.current.dailyLog.dateKey).toBe('2025-12-04');
   });
+
+  it('updates dailyLog, consumed calories, remainingCalories, and recentLogs reactively on updateMealItem', () => {
+    const repository = new InMemoryHealthRepository();
+    const wrapper = createWrapper(repository, '2026-01-02');
+
+    const { result } = renderHook(
+      () => ({
+        health: useHealth(),
+        summary: useDailySummary(),
+      }),
+      { wrapper },
+    );
+
+    const initialRemaining = result.current.summary.remainingCalories;
+
+    act(() => {
+      result.current.health.addMealItem('lunch', createLoggedFood());
+    });
+
+    expect(result.current.summary.consumed.calories).toBe(330);
+    expect(result.current.summary.remainingCalories).toBe(initialRemaining - 330);
+
+    act(() => {
+      result.current.health.updateMealItem('lunch', 'logged-1', 100);
+    });
+
+    expect(result.current.health.dailyLog.meals.lunch[0].grams).toBe(100);
+    expect(result.current.health.dailyLog.meals.lunch[0].nutrition).toEqual({
+      calories: 165,
+      protein: 31,
+      carbs: 0,
+      fat: 3.6,
+    });
+    expect(result.current.summary.consumed.calories).toBe(165);
+    expect(result.current.summary.remainingCalories).toBe(initialRemaining - 165);
+
+    const savedLog = repository.getDailyLog('2026-01-02');
+    expect(savedLog.meals.lunch[0].grams).toBe(100);
+    expect(savedLog.meals.lunch[0].nutrition.calories).toBe(165);
+
+    const todayInRecent = result.current.health.recentLogs.find((l) => l.dateKey === '2026-01-02');
+    expect(todayInRecent?.meals.lunch[0].grams).toBe(100);
+
+    // Invalid grams are ignored without mutating state
+    act(() => {
+      result.current.health.updateMealItem('lunch', 'logged-1', 0);
+      result.current.health.updateMealItem('lunch', 'logged-1', -20);
+      result.current.health.updateMealItem('lunch', 'logged-1', Number.NaN);
+      result.current.health.updateMealItem('lunch', 'logged-1', 10001);
+    });
+
+    expect(result.current.health.dailyLog.meals.lunch[0].grams).toBe(100);
+    expect(result.current.summary.consumed.calories).toBe(165);
+  });
 });
