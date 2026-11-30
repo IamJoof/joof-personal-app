@@ -2,12 +2,17 @@ import { Scale, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { scaleNutritionByGrams } from '../../domain/nutrition';
 import {
+  calculateGramsFromPortion,
+  getAvailableServings,
+  GRAM_SERVING,
+} from '../../domain/portion';
+import {
   defaultFoodSearchService,
   type FoodSearchService,
 } from '../../services/foodSearchService';
 import { useHealth } from '../../state/HealthContext';
 import { useDailySummary } from '../../state/useDailySummary';
-import type { FoodItem, LoggedFoodItem } from '../../types/food';
+import type { FoodItem, LoggedFoodItem, ServingOption } from '../../types/food';
 import type { MealType } from '../../types/health';
 import { FoodSearchList } from './FoodSearchList';
 import { PortionControl } from './PortionControl';
@@ -21,6 +26,7 @@ export interface FoodMeasurerModalProps {
 }
 
 const DEFAULT_DEBOUNCE_MS = 350;
+const DEFAULT_QUANTITY_INPUT = '1';
 const DEFAULT_GRAMS_INPUT = '100';
 const MAX_GRAMS = 10000;
 
@@ -56,7 +62,8 @@ export function FoodMeasurerModal({
   const [isLoading, setIsLoading] = useState(false);
   const [isOfflineFallback, setIsOfflineFallback] = useState(false);
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
-  const [gramsInput, setGramsInput] = useState(DEFAULT_GRAMS_INPUT);
+  const [selectedServing, setSelectedServing] = useState<ServingOption | null>(null);
+  const [quantityInput, setQuantityInput] = useState(DEFAULT_QUANTITY_INPUT);
 
   useEffect(() => {
     if (isOpen) {
@@ -69,7 +76,8 @@ export function FoodMeasurerModal({
     setIsLoading(false);
     setIsOfflineFallback(false);
     setSelectedFood(null);
-    setGramsInput(DEFAULT_GRAMS_INPUT);
+    setSelectedServing(null);
+    setQuantityInput(DEFAULT_QUANTITY_INPUT);
   }, [isOpen, initialMeal]);
 
   useEffect(() => {
@@ -131,33 +139,57 @@ export function FoodMeasurerModal({
     return null;
   }
 
-  const parsedGrams = Number(gramsInput);
-  const isValidGrams =
-    gramsInput.trim() !== '' &&
-    Number.isFinite(parsedGrams) &&
-    parsedGrams > 0 &&
-    parsedGrams <= MAX_GRAMS;
-  const canSubmit = selectedFood !== null && isValidGrams;
+  const availableServings = selectedFood ? getAvailableServings(selectedFood) : [];
+  const activeServing = selectedServing ?? availableServings[0] ?? GRAM_SERVING;
+
+  const trimmedQty = quantityInput.trim();
+  const parsedQty = trimmedQty === '' ? Number.NaN : Number(trimmedQty);
+  const computedGrams = calculateGramsFromPortion(parsedQty, activeServing.grams);
+  const isValidPortion =
+    trimmedQty !== '' &&
+    Number.isFinite(parsedQty) &&
+    parsedQty > 0 &&
+    computedGrams > 0 &&
+    computedGrams <= MAX_GRAMS;
+  const canSubmit = selectedFood !== null && isValidPortion;
+
+  const handleSelectFood = (food: FoodItem) => {
+    const servings = getAvailableServings(food);
+    setSelectedFood(food);
+    setSelectedServing(servings[0]);
+    setQuantityInput(DEFAULT_QUANTITY_INPUT);
+  };
+
+  const handleServingChange = (nextServing: ServingOption) => {
+    setSelectedServing(nextServing);
+    setQuantityInput(nextServing.label === 'g' ? DEFAULT_GRAMS_INPUT : DEFAULT_QUANTITY_INPUT);
+  };
 
   const handleCreateCustomFood = (food: FoodItem) => {
     addCustomFood(food);
-    setSelectedFood(food);
+    handleSelectFood(food);
     setItems((prev) => [food, ...prev.filter((item) => item.id !== food.id)]);
   };
 
   const handleAddToMeal = () => {
-    if (!selectedFood || !isValidGrams) {
+    if (!selectedFood || !isValidPortion) {
       return;
     }
 
-    const nutrition = scaleNutritionByGrams(selectedFood.per100g, parsedGrams);
+    const nutrition = scaleNutritionByGrams(selectedFood.per100g, computedGrams);
     const loggedItem: LoggedFoodItem = {
       id: createLoggedFoodId(),
       foodId: selectedFood.id,
       name: selectedFood.name,
-      grams: parsedGrams,
+      grams: computedGrams,
       nutrition,
       loggedAt: new Date().toISOString(),
+      portion: {
+        quantity: parsedQty,
+        unitLabel: activeServing.label,
+        gramsPerUnit: activeServing.grams,
+        isEstimated: activeServing.isEstimated,
+      },
     };
 
     addMealItem(selectedMeal, loggedItem);
@@ -229,7 +261,7 @@ export function FoodMeasurerModal({
                 isLoading={isLoading}
                 isOfflineFallback={isOfflineFallback}
                 selectedFoodId={selectedFood?.id ?? null}
-                onSelectFood={setSelectedFood}
+                onSelectFood={handleSelectFood}
                 onCreateCustomFood={handleCreateCustomFood}
               />
             </div>
@@ -238,8 +270,11 @@ export function FoodMeasurerModal({
               {selectedFood ? (
                 <PortionControl
                   food={selectedFood}
-                  gramsInput={gramsInput}
-                  onGramsChange={setGramsInput}
+                  servings={availableServings}
+                  selectedServing={activeServing}
+                  onServingChange={handleServingChange}
+                  quantityInput={quantityInput}
+                  onQuantityChange={setQuantityInput}
                   remainingCalories={remainingCalories}
                 />
               ) : (

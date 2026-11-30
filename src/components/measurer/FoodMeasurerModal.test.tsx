@@ -18,6 +18,10 @@ const CHICKEN_BREAST: FoodItem = {
     carbs: 0,
     fat: 3.6,
   },
+  servings: [
+    { id: 'breast', label: 'breast', grams: 174, isEstimated: false },
+    { id: 'cup', label: 'cup', grams: 140, isEstimated: false },
+  ],
 };
 
 const OATMEAL_LOCAL: FoodItem = {
@@ -43,7 +47,7 @@ function createDeferred<T>() {
 }
 
 describe('FoodMeasurerModal', () => {
-  it('updates live macros and remaining calorie budget preview when selecting a food and clicking 150g preset', async () => {
+  it('defaults to the first verified household serving and switches to grams for 150g preset', async () => {
     const repository = new InMemoryHealthRepository({
       initialProfile: { ...DEFAULT_USER_PROFILE, customTargetCalories: 2000 },
     });
@@ -70,6 +74,15 @@ describe('FoodMeasurerModal', () => {
     const foodButton = await screen.findByRole('button', { name: /Chicken Breast/i });
     fireEvent.click(foodButton);
 
+    // Defaults to first verified serving: 1 breast (174g), no Estimated badge
+    const unitSelect = screen.getByLabelText('Portion unit');
+    expect(unitSelect).toHaveValue('breast');
+    expect(screen.getByLabelText('Portion quantity')).toHaveValue('1');
+    expect(screen.getByText(/≈ 174g/)).toBeInTheDocument();
+    expect(screen.queryByText('Estimated')).not.toBeInTheDocument();
+
+    // Switch unit to grams and click 150g preset
+    fireEvent.change(unitSelect, { target: { value: 'g' } });
     fireEvent.click(screen.getByRole('button', { name: '150g' }));
 
     // 165 * 1.5 = 247.5 -> 248 kcal; protein 31 * 1.5 = 46.5g; carbs 0g; fat 3.6 * 1.5 = 5.4g
@@ -81,7 +94,59 @@ describe('FoodMeasurerModal', () => {
     expect(screen.getByText(/1752 kcal/)).toBeInTheDocument();
   });
 
-  it('disables Add to Meal for 0, negative, empty, or non-numeric grams and prevents logging NaN', async () => {
+  it('shows Estimated badge for foods without verified servings and logs household portion metadata', async () => {
+    const repository = new InMemoryHealthRepository();
+    const onClose = vi.fn();
+
+    const searchService: FoodSearchService = {
+      search: vi.fn().mockResolvedValue({
+        items: [OATMEAL_LOCAL],
+        isOfflineFallback: false,
+      }),
+    };
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <FoodMeasurerModal
+          isOpen={true}
+          initialMeal="breakfast"
+          onClose={onClose}
+          searchService={searchService}
+          debounceMs={0}
+        />
+      </HealthProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Rolled Oats/i }));
+
+    // No verified servings -> defaults to estimated 'serving' (100g) with Estimated badge
+    expect(screen.getByLabelText('Portion unit')).toHaveValue('est-serving');
+    expect(screen.getByText('Estimated')).toBeInTheDocument();
+
+    // Switch to 1.5 cups via preset
+    fireEvent.change(screen.getByLabelText('Portion unit'), { target: { value: 'est-cup' } });
+    fireEvent.click(screen.getByRole('button', { name: '1.5' }));
+    expect(screen.getByText(/≈ 300g/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Meal' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    const logged = repository.getDailyLog('2026-01-02').meals.breakfast;
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({
+      foodId: 'seed-oats',
+      name: 'Rolled Oats',
+      grams: 300,
+      portion: {
+        quantity: 1.5,
+        unitLabel: 'cup',
+        gramsPerUnit: 200,
+        isEstimated: true,
+      },
+    });
+  });
+
+  it('disables Add to Meal for 0, negative, empty, or non-numeric quantity and prevents logging NaN', async () => {
     const repository = new InMemoryHealthRepository({
       initialProfile: { ...DEFAULT_USER_PROFILE, customTargetCalories: 2000 },
     });
@@ -112,10 +177,10 @@ describe('FoodMeasurerModal', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Chicken Breast/i }));
     expect(addButton).toBeEnabled();
 
-    const gramsInput = screen.getByLabelText('Portion in grams');
+    const quantityInput = screen.getByLabelText('Portion quantity');
 
     for (const invalidValue of ['0', '-20', '', 'abc']) {
-      fireEvent.change(gramsInput, { target: { value: invalidValue } });
+      fireEvent.change(quantityInput, { target: { value: invalidValue } });
       expect(addButton).toBeDisabled();
       fireEvent.click(addButton);
     }
@@ -222,6 +287,7 @@ describe('FoodMeasurerModal', () => {
     expect(await screen.findByText('Offline / Local results')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Rolled Oats/i }));
+    fireEvent.change(screen.getByLabelText('Portion unit'), { target: { value: 'g' } });
     fireEvent.click(screen.getByRole('button', { name: '100g' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add to Meal' }));
 
@@ -232,6 +298,12 @@ describe('FoodMeasurerModal', () => {
       foodId: 'seed-oats',
       name: 'Rolled Oats',
       grams: 100,
+      portion: {
+        quantity: 100,
+        unitLabel: 'g',
+        gramsPerUnit: 1,
+        isEstimated: false,
+      },
       nutrition: {
         calories: 380,
         protein: 13.2,
@@ -241,7 +313,7 @@ describe('FoodMeasurerModal', () => {
     });
   });
 
-  it('creates a custom food, selects it immediately, and logs it to the selected date and chosen meal', async () => {
+  it('creates a scale-free custom food per household unit, selects it immediately, and logs 1 plate', async () => {
     const repository = new InMemoryHealthRepository();
     const onClose = vi.fn();
 
@@ -266,56 +338,70 @@ describe('FoodMeasurerModal', () => {
       </HealthProvider>,
     );
 
-    // Switch meal pill to snacks
-    fireEvent.click(screen.getByRole('button', { name: 'Snacks' }));
+    // Switch meal pill to dinner
+    fireEvent.click(screen.getByRole('button', { name: 'Dinner' }));
 
     // Open inline custom food form
     fireEvent.click(screen.getByRole('button', { name: /Add Custom Food/i }));
 
     const form = screen.getByRole('form', { name: /Add custom food/i });
     fireEvent.change(within(form).getByLabelText(/Food name/i), {
-      target: { value: 'Homemade Protein Bar' },
+      target: { value: 'Chicken Adobo' },
+    });
+    fireEvent.change(within(form).getByLabelText('Custom food unit'), {
+      target: { value: 'plate' },
+    });
+    fireEvent.change(within(form).getByLabelText('Grams per serving'), {
+      target: { value: '250' },
     });
     fireEvent.change(within(form).getByLabelText(/Calories/i), {
-      target: { value: '400' },
+      target: { value: '450' },
     });
     fireEvent.change(within(form).getByLabelText(/Protein/i), {
-      target: { value: '30' },
+      target: { value: '35' },
     });
     fireEvent.change(within(form).getByLabelText(/Carbs/i), {
-      target: { value: '40' },
+      target: { value: '20' },
     });
     fireEvent.change(within(form).getByLabelText(/Fat/i), {
-      target: { value: '12' },
+      target: { value: '25' },
     });
 
     fireEvent.click(within(form).getByRole('button', { name: /Save Custom Food/i }));
 
-    // Custom food is persisted in repository and immediately selected
+    // Custom food is persisted with normalized per100g and verified serving
     const savedCustomFoods = repository.getCustomFoods();
     expect(savedCustomFoods).toHaveLength(1);
     expect(savedCustomFoods[0]).toMatchObject({
-      name: 'Homemade Protein Bar',
+      name: 'Chicken Adobo',
       source: 'custom',
-      per100g: { calories: 400, protein: 30, carbs: 40, fat: 12 },
+      per100g: { calories: 180, protein: 14, carbs: 8, fat: 10 },
+      servings: [{ id: 'custom-serving', label: 'plate', grams: 250, isEstimated: false }],
     });
 
-    // Adjust portion to 50g and log to snacks on 2026-01-05
-    fireEvent.click(screen.getByRole('button', { name: '50g' }));
+    // Immediately selected at 1 plate (250g) -> log without touching a scale
+    expect(screen.getByLabelText('Portion unit')).toHaveValue('custom-serving');
+    expect(screen.getByLabelText('Portion quantity')).toHaveValue('1');
     fireEvent.click(screen.getByRole('button', { name: 'Add to Meal' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
-    const snacks = repository.getDailyLog('2026-01-05').meals.snacks;
-    expect(snacks).toHaveLength(1);
-    expect(snacks[0]).toMatchObject({
+    const dinner = repository.getDailyLog('2026-01-05').meals.dinner;
+    expect(dinner).toHaveLength(1);
+    expect(dinner[0]).toMatchObject({
       foodId: savedCustomFoods[0].id,
-      name: 'Homemade Protein Bar',
-      grams: 50,
+      name: 'Chicken Adobo',
+      grams: 250,
+      portion: {
+        quantity: 1,
+        unitLabel: 'plate',
+        gramsPerUnit: 250,
+        isEstimated: false,
+      },
       nutrition: {
-        calories: 200,
-        protein: 15,
+        calories: 450,
+        protein: 35,
         carbs: 20,
-        fat: 6,
+        fat: 25,
       },
     });
   });

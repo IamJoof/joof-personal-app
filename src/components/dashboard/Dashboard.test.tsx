@@ -281,6 +281,67 @@ describe('Dashboard and AppShell', () => {
     expect(repository.getDailyLog('2026-01-02').meals.lunch[0].grams).toBe(100);
   });
 
+  it('displays household portion summary with Est. badge and edits household portion with Old -> New confirmation', () => {
+    const todayLog = createEmptyDailyLog('2026-01-02');
+    todayLog.meals.lunch.push(
+      createLoggedFood({
+        id: 'logged-rice',
+        foodId: 'seed-rice',
+        name: 'White Rice (Cooked)',
+        grams: 158,
+        nutrition: { calories: 205, protein: 4.3, carbs: 44.6, fat: 0.5 },
+        portion: {
+          quantity: 1,
+          unitLabel: 'cup',
+          gramsPerUnit: 158,
+          isEstimated: true,
+        },
+      }),
+    );
+
+    const repository = new InMemoryHealthRepository({
+      initialProfile: { ...DEFAULT_USER_PROFILE, customTargetCalories: 2000 },
+      initialLogs: { '2026-01-02': todayLog },
+    });
+
+    render(
+      <HealthProvider repository={repository} initialDateKey="2026-01-02">
+        <Dashboard onOpenMeasurer={vi.fn()} />
+      </HealthProvider>,
+    );
+
+    expect(screen.getByText('1 cup (~158g) · 205 kcal')).toBeInTheDocument();
+    expect(screen.getByText('Est.')).toBeInTheDocument();
+
+    // Open portion editor
+    fireEvent.click(screen.getByRole('button', { name: 'Edit White Rice (Cooked)' }));
+    const qtyInput = screen.getByLabelText('Edit portion quantity for White Rice (Cooked)');
+    expect(qtyInput).toHaveValue(1);
+    expect(screen.getByLabelText('Edit portion unit')).toHaveValue('cup');
+
+    // Click 1.5 preset and review change -> shows Old -> New household portion confirmation
+    fireEvent.click(screen.getByRole('button', { name: '1.5' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review Change' }));
+
+    expect(
+      screen.getByText(
+        'Apply change: 1 cup (~158g) (205 kcal) → 1.5 cup (~237g) (308 kcal)?',
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm update White Rice (Cooked)' }));
+
+    expect(screen.getByText('1.5 cup (~237g) · 308 kcal')).toBeInTheDocument();
+    const updatedItem = repository.getDailyLog('2026-01-02').meals.lunch[0];
+    expect(updatedItem.grams).toBe(237);
+    expect(updatedItem.portion).toEqual({
+      quantity: 1.5,
+      unitLabel: 'cup',
+      gramsPerUnit: 158,
+      isEstimated: true,
+    });
+  });
+
   it('renders Daily Nutrient Spotlight empty state and updates dynamically when meals are logged', () => {
     const loggedDay = createEmptyDailyLog('2026-01-01');
     loggedDay.meals.lunch.push(

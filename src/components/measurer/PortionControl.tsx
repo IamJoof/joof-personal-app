@@ -1,39 +1,49 @@
 import { scaleNutritionByGrams } from '../../domain/nutrition';
-import type { FoodItem } from '../../types/food';
+import { calculateGramsFromPortion } from '../../domain/portion';
+import type { FoodItem, ServingOption } from '../../types/food';
 
 export interface PortionControlProps {
   food: FoodItem;
-  gramsInput: string;
-  onGramsChange: (val: string) => void;
+  servings: ServingOption[];
+  selectedServing: ServingOption;
+  onServingChange: (serving: ServingOption) => void;
+  quantityInput: string;
+  onQuantityChange: (val: string) => void;
   remainingCalories: number;
 }
 
-const PORTION_PRESETS = [50, 100, 150, 200] as const;
+const GRAM_PRESETS = [50, 100, 150, 200] as const;
+const HOUSEHOLD_PRESETS = [0.5, 1, 1.5, 2] as const;
 const SLIDER_MIN = 10;
 const SLIDER_MAX = 500;
 const SLIDER_STEP = 5;
 
 export function PortionControl({
   food,
-  gramsInput,
-  onGramsChange,
+  servings,
+  selectedServing,
+  onServingChange,
+  quantityInput,
+  onQuantityChange,
   remainingCalories,
 }: PortionControlProps) {
-  const trimmed = gramsInput.trim();
-  const parsedGrams = trimmed === '' ? Number.NaN : Number(trimmed);
-  const effectiveGrams = Number.isFinite(parsedGrams) && parsedGrams > 0 ? parsedGrams : 0;
+  const trimmed = quantityInput.trim();
+  const parsedQty = trimmed === '' ? Number.NaN : Number(trimmed);
+  const effectiveQty = Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : 0;
+  const computedGrams = calculateGramsFromPortion(effectiveQty, selectedServing.grams);
+  const isGramMode = selectedServing.label === 'g';
 
   const sliderValue = Math.min(
     SLIDER_MAX,
-    Math.max(SLIDER_MIN, effectiveGrams > 0 ? effectiveGrams : SLIDER_MIN),
+    Math.max(SLIDER_MIN, computedGrams > 0 ? computedGrams : SLIDER_MIN),
   );
 
-  const scaled = scaleNutritionByGrams(food.per100g, effectiveGrams);
+  const scaled = scaleNutritionByGrams(food.per100g, computedGrams);
   const remainingAfterMeal = Math.max(0, remainingCalories - scaled.calories);
 
   return (
     <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-[#f6f7f5] p-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-slate-900">{food.name}</p>
           <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
@@ -41,55 +51,134 @@ export function PortionControl({
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        {selectedServing.isEstimated && (
+          <span
+            title={`Estimated weight: ~${selectedServing.grams}g per ${selectedServing.label}`}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800"
+          >
+            <span>Estimated</span>
+            <span className="text-amber-600 tabular-nums">
+              ~{selectedServing.grams}g / {selectedServing.label}
+            </span>
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <label
+            htmlFor="portion-quantity-input"
+            className="block text-[11px] font-medium text-slate-600"
+          >
+            {isGramMode ? 'Portion (grams)' : `Quantity (${selectedServing.label})`}
+          </label>
           <input
+            id="portion-quantity-input"
             type="text"
             inputMode="decimal"
-            aria-label="Portion in grams"
-            value={gramsInput}
-            onChange={(event) => onGramsChange(event.target.value)}
-            className="w-20 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-right text-sm font-semibold text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            aria-label="Portion quantity"
+            value={quantityInput}
+            onChange={(event) => onQuantityChange(event.target.value)}
+            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-right text-sm font-semibold text-slate-900 tabular-nums transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
           />
-          <span className="text-xs font-medium text-slate-500">g</span>
+        </div>
+
+        <div>
+          <label
+            htmlFor="portion-unit-select"
+            className="block text-[11px] font-medium text-slate-600"
+          >
+            Unit
+          </label>
+          <select
+            id="portion-unit-select"
+            aria-label="Portion unit"
+            value={selectedServing.id}
+            onChange={(event) => {
+              const next = servings.find((option) => option.id === event.target.value);
+              if (next) {
+                onServingChange(next);
+              }
+            }}
+            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          >
+            {servings.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label === 'g'
+                  ? 'g (grams)'
+                  : `${option.label} (${option.isEstimated ? '~' : ''}${option.grams}g)`}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <input
-          type="range"
-          aria-label="Portion slider"
-          min={SLIDER_MIN}
-          max={SLIDER_MAX}
-          step={SLIDER_STEP}
-          value={sliderValue}
-          onChange={(event) => onGramsChange(event.target.value)}
-          className="h-2 w-full cursor-pointer accent-emerald-600"
-        />
-        <div className="flex justify-between text-[11px] text-slate-400 tabular-nums">
-          <span>{SLIDER_MIN}g</span>
-          <span>{SLIDER_MAX}g</span>
-        </div>
-      </div>
+      {isGramMode ? (
+        <>
+          <div className="space-y-1.5">
+            <input
+              type="range"
+              aria-label="Portion slider"
+              min={SLIDER_MIN}
+              max={SLIDER_MAX}
+              step={SLIDER_STEP}
+              value={sliderValue}
+              onChange={(event) => onQuantityChange(event.target.value)}
+              className="h-2 w-full cursor-pointer accent-emerald-600"
+            />
+            <div className="flex justify-between text-[11px] text-slate-400 tabular-nums">
+              <span>{SLIDER_MIN}g</span>
+              <span>{SLIDER_MAX}g</span>
+            </div>
+          </div>
 
-      <div className="grid grid-cols-4 gap-1.5">
-        {PORTION_PRESETS.map((preset) => {
-          const isActive = effectiveGrams === preset;
-          return (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => onGramsChange(String(preset))}
-              className={`rounded-xl py-1.5 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                isActive
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'border border-slate-200/80 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
-              }`}
-            >
-              {preset}g
-            </button>
-          );
-        })}
-      </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {GRAM_PRESETS.map((preset) => {
+              const isActive = effectiveQty === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => onQuantityChange(String(preset))}
+                  className={`rounded-xl py-1.5 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                    isActive
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'border border-slate-200/80 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  {preset}g
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="space-y-2">
+          <div className="grid grid-cols-4 gap-1.5">
+            {HOUSEHOLD_PRESETS.map((preset) => {
+              const isActive = effectiveQty === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => onQuantityChange(String(preset))}
+                  className={`rounded-xl py-1.5 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                    isActive
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'border border-slate-200/80 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  {preset}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-right text-xs font-medium text-slate-500 tabular-nums">
+            ≈ {computedGrams}g
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-4 gap-2 rounded-2xl border border-slate-200/70 bg-white p-3 text-center shadow-sm md:grid-cols-2">
         <div>

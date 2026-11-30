@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { sumMealNutrition } from '../../domain/nutrition';
-import type { LoggedFoodItem } from '../../types/food';
+import { formatPortionSummary } from '../../domain/portion';
+import type { LoggedFoodItem, LoggedPortion } from '../../types/food';
 import type { MealType } from '../../types/health';
 import { EditMealItemModal } from './EditMealItemModal';
 
@@ -16,7 +17,12 @@ interface MealSectionProps {
   meal: MealType;
   items: LoggedFoodItem[];
   onAdd: (meal: MealType) => void;
-  onUpdate: (meal: MealType, itemId: string, newGrams: number) => void;
+  onUpdate: (
+    meal: MealType,
+    itemId: string,
+    newGrams: number,
+    newPortion?: LoggedPortion,
+  ) => void;
   onRemove: (meal: MealType, itemId: string) => void;
 }
 
@@ -56,9 +62,16 @@ export function MealSection({ meal, items, onAdd, onUpdate, onRemove }: MealSect
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-[#1a1d1a]">{item.name}</p>
-                <p className="text-xs text-slate-500 tabular-nums">
-                  {item.grams}g · {item.nutrition.calories} kcal
-                </p>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <p className="text-xs text-slate-500 tabular-nums">
+                    {formatPortionSummary(item)} · {item.nutrition.calories} kcal
+                  </p>
+                  {item.portion?.isEstimated && (
+                    <span className="inline-flex shrink-0 items-center rounded-full border border-amber-200/80 bg-amber-50 px-1.5 py-0.25 text-[10px] font-medium text-amber-800">
+                      Est.
+                    </span>
+                  )}
+                </div>
               </div>
 
               {confirmingItemId === item.id ? (
@@ -117,7 +130,7 @@ export function MealSection({ meal, items, onAdd, onUpdate, onRemove }: MealSect
         <EditMealItemModal
           item={editingItem}
           mealLabel={label}
-          onConfirm={(newGrams) => onUpdate(meal, editingItem.id, newGrams)}
+          onConfirm={(newGrams, newPortion) => onUpdate(meal, editingItem.id, newGrams, newPortion)}
           onClose={() => setEditingItem(null)}
         />
       )}

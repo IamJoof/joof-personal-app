@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Loader2, Plus, Search, WifiOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { buildCustomFoodFromServing } from '../../domain/portion';
 import type { FoodItem, FoodSource } from '../../types/food';
 
 export interface FoodSearchListProps {
@@ -31,6 +32,12 @@ function createCustomFoodId(): string {
 
 const MAX_CUSTOM_FOOD_NAME_LENGTH = 100;
 const MAX_CUSTOM_MACRO = 100000;
+const MIN_SERVING_GRAMS = 1;
+const MAX_SERVING_GRAMS = 2000;
+const DEFAULT_CUSTOM_UNIT = 'serving';
+const DEFAULT_SERVING_GRAMS = '100';
+
+const CUSTOM_UNIT_OPTIONS = ['serving', 'plate', 'bowl', 'cup', 'piece', 'tbsp'] as const;
 
 function parseNonNegativeNumber(raw: string, max: number): number | null {
   const trimmed = raw.trim();
@@ -39,6 +46,18 @@ function parseNonNegativeNumber(raw: string, max: number): number | null {
   }
   const value = Number(trimmed);
   if (!Number.isFinite(value) || value < 0 || value > max) {
+    return null;
+  }
+  return value;
+}
+
+function parseServingGrams(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return 100;
+  }
+  const value = Number(trimmed);
+  if (!Number.isFinite(value) || value < MIN_SERVING_GRAMS || value > MAX_SERVING_GRAMS) {
     return null;
   }
   return value;
@@ -56,6 +75,8 @@ export function FoodSearchList({
 }: FoodSearchListProps) {
   const [isCustomFormOpen, setIsCustomFormOpen] = useState(false);
   const [customName, setCustomName] = useState('');
+  const [customUnit, setCustomUnit] = useState<string>(DEFAULT_CUSTOM_UNIT);
+  const [customServingGrams, setCustomServingGrams] = useState(DEFAULT_SERVING_GRAMS);
   const [customCalories, setCustomCalories] = useState('');
   const [customProtein, setCustomProtein] = useState('');
   const [customCarbs, setCustomCarbs] = useState('');
@@ -64,6 +85,8 @@ export function FoodSearchList({
 
   const resetCustomForm = () => {
     setCustomName('');
+    setCustomUnit(DEFAULT_CUSTOM_UNIT);
+    setCustomServingGrams(DEFAULT_SERVING_GRAMS);
     setCustomCalories('');
     setCustomProtein('');
     setCustomCarbs('');
@@ -79,6 +102,14 @@ export function FoodSearchList({
       return;
     }
 
+    const servingGrams = parseServingGrams(customServingGrams);
+    if (servingGrams === null) {
+      setFormError(
+        `Grams per serving must be a valid number between ${MIN_SERVING_GRAMS} and ${MAX_SERVING_GRAMS}.`,
+      );
+      return;
+    }
+
     const calories = parseNonNegativeNumber(customCalories, MAX_CUSTOM_MACRO);
     const protein = parseNonNegativeNumber(customProtein, MAX_CUSTOM_MACRO);
     const carbs = parseNonNegativeNumber(customCarbs, MAX_CUSTOM_MACRO);
@@ -89,17 +120,18 @@ export function FoodSearchList({
       return;
     }
 
-    const newFood: FoodItem = {
+    const newFood = buildCustomFoodFromServing({
       id: createCustomFoodId(),
       name: trimmedName,
-      source: 'custom',
-      per100g: {
+      unitLabel: customUnit,
+      servingGrams,
+      servingNutrition: {
         calories,
         protein,
         carbs,
         fat,
       },
-    };
+    });
 
     onCreateCustomFood(newFood);
     onSelectFood(newFood);
@@ -196,9 +228,60 @@ export function FoodSearchList({
                 setCustomName(event.target.value);
                 if (formError) setFormError(null);
               }}
-              placeholder="e.g. Homemade Protein Bar"
+              placeholder="e.g. Chicken Adobo"
               className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label
+                htmlFor="custom-food-unit"
+                className="block text-[11px] font-medium text-slate-700"
+              >
+                Household unit (per 1)
+              </label>
+              <select
+                id="custom-food-unit"
+                aria-label="Custom food unit"
+                value={customUnit}
+                onChange={(event) => {
+                  setCustomUnit(event.target.value);
+                  if (formError) setFormError(null);
+                }}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 transition-colors motion-reduce:transition-none focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              >
+                {CUSTOM_UNIT_OPTIONS.map((unit) => (
+                  <option key={unit} value={unit}>
+                    {unit}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="custom-food-grams"
+                className="block text-[11px] font-medium text-slate-700"
+              >
+                Grams per {customUnit} (optional)
+              </label>
+              <input
+                id="custom-food-grams"
+                aria-label="Grams per serving"
+                type="number"
+                inputMode="decimal"
+                min={MIN_SERVING_GRAMS}
+                max={MAX_SERVING_GRAMS}
+                step="any"
+                value={customServingGrams}
+                onChange={(event) => {
+                  setCustomServingGrams(event.target.value);
+                  if (formError) setFormError(null);
+                }}
+                className={customInputClass}
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -207,7 +290,7 @@ export function FoodSearchList({
                 htmlFor="custom-food-calories"
                 className="block text-[11px] font-medium text-slate-700"
               >
-                Calories / 100g
+                Calories / {customUnit}
               </label>
               <input
                 id="custom-food-calories"

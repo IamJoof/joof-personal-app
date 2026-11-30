@@ -55,6 +55,7 @@ describe('App end-to-end flow', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lunch' }));
     fireEvent.click(await within(dialog).findByRole('button', { name: /Chicken Breast/i }));
+    fireEvent.change(within(dialog).getByLabelText('Portion unit'), { target: { value: 'g' } });
     fireEvent.click(within(dialog).getByRole('button', { name: '100g' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add to Meal' }));
 
