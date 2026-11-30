@@ -46,10 +46,9 @@ export function BottomNav({ activeTab, onTabChange, onOpenMeasurer }: BottomNavP
           type="button"
           onClick={onOpenMeasurer}
           aria-label="Add food"
-          className="order-2 lg:order-last lg:mt-auto flex items-center justify-center w-12 h-12 -mt-5 lg:w-full lg:h-11 lg:px-4 lg:gap-2 rounded-full lg:rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-600/25 lg:shadow-sm hover:bg-emerald-700 active:scale-95 lg:active:scale-[0.99] transition-all motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+          className="order-2 lg:hidden flex items-center justify-center w-12 h-12 -mt-5 rounded-full bg-emerald-600 text-white shadow-md shadow-emerald-600/25 hover:bg-emerald-700 active:scale-95 transition-all motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
         >
-          <Plus className="w-6 h-6 lg:w-5 lg:h-5 shrink-0" aria-hidden="true" />
-          <span className="hidden lg:inline text-sm font-semibold">Log Food</span>
+          <Plus className="w-6 h-6 shrink-0" aria-hidden="true" />
         </button>
 
         <button

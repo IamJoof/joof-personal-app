@@ -174,6 +174,15 @@ describe('Dashboard and AppShell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Chicken Breast' }));
 
+    // Item should remain until confirmed; Cancel dismisses confirmation without deleting
+    expect(screen.getByText('Chicken Breast')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel remove Chicken Breast' }));
+    expect(screen.getByText('Chicken Breast')).toBeInTheDocument();
+
+    // Confirming deletion removes the item and updates remaining calories
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Chicken Breast' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm remove Chicken Breast' }));
+
     expect(screen.queryByText('Chicken Breast')).not.toBeInTheDocument();
     expect(screen.getByText('Remaining: 2000 kcal')).toBeInTheDocument();
   });

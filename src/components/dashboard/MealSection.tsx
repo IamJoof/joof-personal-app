@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { sumMealNutrition } from '../../domain/nutrition';
 import type { LoggedFoodItem } from '../../types/food';
@@ -18,6 +19,7 @@ interface MealSectionProps {
 }
 
 export function MealSection({ meal, items, onAdd, onRemove }: MealSectionProps) {
+  const [confirmingItemId, setConfirmingItemId] = useState<string | null>(null);
   const label = MEAL_LABELS[meal];
   const totals = sumMealNutrition(items);
 
@@ -55,14 +57,38 @@ export function MealSection({ meal, items, onAdd, onRemove }: MealSectionProps) 
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onRemove(meal, item.id)}
-                aria-label={`Remove ${item.name}`}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-              >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-              </button>
+              {confirmingItemId === item.id ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRemove(meal, item.id);
+                      setConfirmingItemId(null);
+                    }}
+                    aria-label={`Confirm remove ${item.name}`}
+                    className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingItemId(null)}
+                    aria-label={`Cancel remove ${item.name}`}
+                    className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingItemId(item.id)}
+                  aria-label={`Remove ${item.name}`}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
